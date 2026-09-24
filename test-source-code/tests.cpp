@@ -244,3 +244,39 @@ TEST_CASE("A distant obstacle does not stop the centipede")
     CHECK(centipede.GetSegmentX(0) == 62);
     CHECK(centipede.GetSegmentY(0) == 20);
 }
+
+TEST_CASE("Body follows the head's edge turn after a delay")
+{
+    Centipede centipede(90, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    centipede.Update(100);
+    CHECK(centipede.GetSegmentY(0) == 30);
+    CHECK(centipede.GetSegmentY(1) == 20);
+
+    for (int frame = 0; frame < 5; ++frame)
+    {
+        centipede.Update(100);
+    }
+
+    CHECK(centipede.GetSegmentY(1) == 30);
+}
+
+TEST_CASE("Both sections keep moving after an interior split")
+{
+    Centipede centipede(60, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{41, 22, 4, 4}; // remove segment 2
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+    REQUIRE(outcome.new_centipede.has_value());
+
+    Centipede &rear = *outcome.new_centipede;
+    centipede.Update(100);
+    rear.Update(100);
+
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(rear.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 62);
+    CHECK(rear.GetSegmentX(0) == 32);
+}

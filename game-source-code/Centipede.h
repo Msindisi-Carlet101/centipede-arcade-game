@@ -4,6 +4,7 @@
 #include <vector>
 #include <optional>
 #include "Bounds.h"
+#include <deque>
 
 struct HitOutcome;
 
@@ -35,11 +36,16 @@ private:
         float y;
     };
 
+    void SeedTrailQueues();
+    void AdvanceTrail(const std::vector<Segment> &positions_before_move);
+
     std::vector<Segment> segments_;
     Direction direction_;
     int speed_;
     float segment_size_;
     float row_height_;
+    int delay_frames_;
+    std::vector<std::deque<Segment>> trail_queues_;
 };
 
 struct HitOutcome

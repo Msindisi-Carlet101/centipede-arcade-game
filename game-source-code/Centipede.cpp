@@ -1,5 +1,7 @@
 #include "Centipede.h"
 #include <raylib-cpp.hpp>
+#include <algorithm>
+#include <cmath>
 
 Centipede::Centipede(float head_x, float head_y, int segment_count,
                      float segment_size, int speed, float row_height,
@@ -15,6 +17,38 @@ Centipede::Centipede(float head_x, float head_y, int segment_count,
     {
         segments_.push_back({head_x + i * offset, head_y});
     }
+
+    int effective_speed = std::max(1, speed_);
+    delay_frames_ = std::max(
+        0, static_cast<int>(std::round(segment_size_ / effective_speed)) - 1);
+    trail_queues_.resize(segments_.size() - 1);
+    SeedTrailQueues();
+}
+
+void Centipede::SeedTrailQueues()
+{
+    int step = (direction_ == Direction::kRight) ? speed_ : -speed_;
+
+    for (std::size_t i = 0; i < trail_queues_.size(); ++i)
+    {
+        for (int frames_ago = delay_frames_; frames_ago >= 1; --frames_ago)
+        {
+            Segment past = segments_[i];
+            past.x -= step * frames_ago;
+            trail_queues_[i].push_back(past);
+        }
+    }
+}
+
+void Centipede::AdvanceTrail(
+    const std::vector<Segment> &positions_before_move)
+{
+    for (std::size_t i = 0; i < trail_queues_.size(); ++i)
+    {
+        trail_queues_[i].push_back(positions_before_move[i]);
+        segments_[i + 1] = trail_queues_[i].front();
+        trail_queues_[i].pop_front();
+    }
 }
 
 void Centipede::Update(int playfield_width,
@@ -24,6 +58,8 @@ void Centipede::Update(int playfield_width,
     {
         return;
     }
+
+    std::vector<Segment> positions_before_move = segments_;
 
     float step = (direction_ == Direction::kRight) ? speed_ : -speed_;
     float next_x = segments_[0].x + step;
@@ -43,20 +79,15 @@ void Centipede::Update(int playfield_width,
     if (next_x < 0 || next_x + segment_size_ > playfield_width ||
         hit_obstacle)
     {
-        for (Segment &segment : segments_)
-        {
-            segment.y += row_height_;
-        }
+        segments_[0].y += row_height_;
         direction_ = (direction_ == Direction::kRight)
                          ? Direction::kLeft : Direction::kRight;
     }
     else
     {
-        for (Segment &segment : segments_)
-        {
-            segment.x += step;
-        }
+        segments_[0].x += step;
     }
+    AdvanceTrail(positions_before_move);
 }
 
 void Centipede::Draw() const
@@ -123,11 +154,25 @@ HitOutcome Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
 
             outcome.new_centipede->segments_.assign(
                 segments_.begin() + i + 1, segments_.end());
+            outcome.new_centipede->trail_queues_.assign(
+                trail_queues_.begin() + i + 1, trail_queues_.end());
+
             segments_.erase(segments_.begin() + i, segments_.end());
+            trail_queues_.erase(
+                trail_queues_.begin() + i - 1, trail_queues_.end());
+        }
+        else if (i == 0)
+        {
+            segments_.erase(segments_.begin());
+            if (!trail_queues_.empty())
+            {
+                trail_queues_.erase(trail_queues_.begin());
+            }
         }
         else
         {
-            segments_.erase(segments_.begin() + i);
+            segments_.pop_back();
+            trail_queues_.pop_back();
         }
 
         return outcome;
