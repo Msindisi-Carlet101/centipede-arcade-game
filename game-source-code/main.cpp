@@ -153,6 +153,37 @@ void DrawMushrooms(const std::vector<Mushroom> &mushrooms)
   }
 }
 
+void HandleShotMushroomHits(std::vector<LaserShot> &shots,
+                            std::vector<Mushroom> &mushrooms)
+{
+  for (LaserShot &shot : shots)
+  {
+    if (!shot.IsActive())
+    {
+      continue;
+    }
+
+    for (Mushroom &mushroom : mushrooms)
+    {
+      if (mushroom.IsDestroyed() ||
+          !Overlaps(shot.GetBounds(), mushroom.GetBounds()))
+      {
+        continue;
+      }
+
+      mushroom.RegisterHit();
+      shot.Deactivate();
+      break;
+    }
+  }
+
+  mushrooms.erase(
+      std::remove_if(mushrooms.begin(), mushrooms.end(),
+                     [](const Mushroom &mushroom)
+                     { return mushroom.IsDestroyed(); }),
+      mushrooms.end());
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -239,6 +270,7 @@ int main()
         UpdateCentipedes(centipedes, screen_width,
                          GetMushroomBounds(mushrooms));
         HandleShotCentipedeHits(shots, centipedes);
+        HandleShotMushroomHits(shots, mushrooms);
         RemoveInactiveShots(shots);
       }
 

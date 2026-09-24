@@ -407,3 +407,21 @@ TEST_CASE("A centipede reverses before a mushroom")
     centipede.Update(100, obstacles);
     CHECK(centipede.GetSegmentX(0) == 58);
 }
+
+TEST_CASE("A mushroom is destroyed on its fourth laser hit")
+{
+    Mushroom mushroom(70, 20, 10);
+
+    for (int hit = 0; hit < 3; ++hit)
+    {
+        LaserShot shot(72, 20, 4, 14, 10);
+        CHECK(Overlaps(shot.GetBounds(), mushroom.GetBounds()));
+        CHECK_FALSE(mushroom.RegisterHit());
+        CHECK_FALSE(mushroom.IsDestroyed());
+    }
+
+    LaserShot final_shot(72, 20, 4, 14, 10);
+    CHECK(Overlaps(final_shot.GetBounds(), mushroom.GetBounds()));
+    CHECK(mushroom.RegisterHit());
+    CHECK(mushroom.IsDestroyed());
+}
