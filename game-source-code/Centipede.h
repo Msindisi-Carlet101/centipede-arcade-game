@@ -2,6 +2,7 @@
 #define CENTIPEDE_H
 
 #include <vector>
+#include "Bounds.h"
 
 class Centipede
 {
@@ -19,6 +20,8 @@ public:
     float GetSegmentX(int index) const;
     float GetSegmentY(int index) const;
     float GetSegmentSize() const;
+    bool RemoveSegmentIfHit(const Bounds &shot_bounds);
+    bool IsEliminated() const;
 
 private:
     struct Segment

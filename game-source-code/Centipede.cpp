@@ -19,6 +19,11 @@ Centipede::Centipede(float head_x, float head_y, int segment_count,
 
 void Centipede::Update(int playfield_width)
 {
+    if (IsEliminated())
+    {
+        return;
+    }
+
     float step = (direction_ == Direction::kRight) ? speed_ : -speed_;
     float next_x = segments_[0].x + step;
 
@@ -72,4 +77,28 @@ float Centipede::GetSegmentY(int index) const
 float Centipede::GetSegmentSize() const
 {
     return segment_size_;
+}
+
+bool Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
+{
+    for (std::size_t i = 0; i < segments_.size(); ++i)
+    {
+        Bounds segment_bounds{
+            segments_[i].x, segments_[i].y,
+            segment_size_, segment_size_
+        };
+
+        if (Overlaps(shot_bounds, segment_bounds))
+        {
+            segments_.erase(segments_.begin() + i);
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool Centipede::IsEliminated() const
+{
+    return segments_.empty();
 }

@@ -2,6 +2,7 @@
 #include "doctest.h"
 #include "Blaster.h"
 #include "Centipede.h"
+#include "Bounds.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -118,4 +119,42 @@ TEST_CASE("Centipede drops and reverses at the right edge")
 
     centipede.Update(100);
     CHECK(centipede.GetSegmentX(0) == 88);
+}
+
+TEST_CASE("A shot removes the first segment it overlaps")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{51, 22, 4, 4}; // overlaps segment 1 at x = 50
+
+    CHECK(centipede.RemoveSegmentIfHit(shot));
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentX(1) == 40);
+    CHECK_FALSE(centipede.IsEliminated());
+}
+
+TEST_CASE("A missed shot leaves every segment unchanged")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{80, 20, 5, 5};
+
+    CHECK_FALSE(centipede.RemoveSegmentIfHit(shot));
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentX(1) == 50);
+}
+
+TEST_CASE("Removing the final segment eliminates the centipede")
+{
+    Centipede centipede(60, 20, 1, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{60, 20, 10, 10};
+
+    CHECK(centipede.RemoveSegmentIfHit(shot));
+    CHECK(centipede.GetSegmentCount() == 0);
+    CHECK(centipede.IsEliminated());
+    centipede.Update(100);
+    CHECK(centipede.IsEliminated());
 }
