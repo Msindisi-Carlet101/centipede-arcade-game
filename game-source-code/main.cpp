@@ -3,6 +3,7 @@
 #include <vector>
 #include <algorithm>
 #include "LaserShot.h"
+#include "Centipede.h"
 
 using namespace raylib;
 
@@ -46,6 +47,32 @@ void RemoveInactiveShots(std::vector<LaserShot> &shots)
       shots.end());
 }
 
+void SpawnInitialCentipede(std::vector<Centipede> &centipedes,
+                           float segment_size, int screen_width)
+{
+  centipedes.clear();
+  centipedes.emplace_back(
+      screen_width / 2 - segment_size / 2, 50, 12,
+      segment_size, 3, segment_size,
+      Centipede::Direction::kRight);
+}
+
+void UpdateCentipedes(std::vector<Centipede> &centipedes, int screen_width)
+{
+  for (Centipede &centipede : centipedes)
+  {
+    centipede.Update(screen_width);
+  }
+}
+
+void DrawCentipedes(const std::vector<Centipede> &centipedes)
+{
+  for (const Centipede &centipede : centipedes)
+  {
+    centipede.Draw();
+  }
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -64,6 +91,10 @@ int main()
       6);
 
   std::vector<LaserShot> shots;
+
+  const float segment_size = 20;
+  std::vector<Centipede> centipedes;
+  SpawnInitialCentipede(centipedes, segment_size, screen_width);
 
   GameState state = GameState::kStartScreen;
 
@@ -124,8 +155,11 @@ int main()
           shot.Update();
         }
         RemoveInactiveShots(shots);
+
+        UpdateCentipedes(centipedes, screen_width);
       }
 
+      DrawCentipedes(centipedes);
       DrawShots(shots);
       blaster.Draw();
       break;
@@ -136,6 +170,7 @@ int main()
       // The blaster is drawn but never updated here, so movement genuinely
       // stops rather than merely being hidden behind the paused message.
       blaster.Draw();
+      DrawCentipedes(centipedes);
       DrawShots(shots);
 
       Text paused_text{"PAUSED - Press P to resume", 36};

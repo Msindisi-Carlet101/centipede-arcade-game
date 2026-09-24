@@ -339,3 +339,22 @@ TEST_CASE("An inactive LaserShot does not move")
 
     CHECK(shot.GetY() == 500);
 }
+
+TEST_CASE("The game's twelve-segment centipede moves across the playfield")
+{
+    const int screen_width = 1600;
+    const float segment_size = 20;
+    Centipede centipede(
+        screen_width / 2 - segment_size / 2, 50, 12,
+        segment_size, 3, segment_size,
+        Centipede::Direction::kRight);
+
+    CHECK(centipede.GetSegmentCount() == 12);
+    CHECK(centipede.GetSegmentX(0) == 790);
+    CHECK(centipede.GetSegmentX(11) == 570);
+
+    centipede.Update(screen_width);
+
+    CHECK(centipede.GetSegmentX(0) == 793);
+    CHECK(centipede.GetSegmentY(0) == 50);
+}
