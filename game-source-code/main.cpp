@@ -73,6 +73,48 @@ void DrawCentipedes(const std::vector<Centipede> &centipedes)
   }
 }
 
+void HandleShotCentipedeHits(std::vector<LaserShot> &shots,
+                             std::vector<Centipede> &centipedes)
+{
+  std::vector<Centipede> new_centipedes;
+
+  for (LaserShot &shot : shots)
+  {
+    if (!shot.IsActive())
+    {
+      continue;
+    }
+
+    for (Centipede &centipede : centipedes)
+    {
+      if (centipede.IsEliminated())
+      {
+        continue;
+      }
+
+      HitOutcome outcome = centipede.RemoveSegmentIfHit(shot.GetBounds());
+      if (outcome.hit)
+      {
+        shot.Deactivate();
+        if (outcome.new_centipede.has_value())
+        {
+          new_centipedes.push_back(*outcome.new_centipede);
+        }
+        break;
+      }
+    }
+  }
+
+  centipedes.insert(centipedes.end(),
+                    new_centipedes.begin(), new_centipedes.end());
+
+  centipedes.erase(
+      std::remove_if(centipedes.begin(), centipedes.end(),
+                     [](const Centipede &centipede)
+                     { return centipede.IsEliminated(); }),
+      centipedes.end());
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -154,9 +196,9 @@ int main()
         {
           shot.Update();
         }
-        RemoveInactiveShots(shots);
-
         UpdateCentipedes(centipedes, screen_width);
+        HandleShotCentipedeHits(shots, centipedes);
+        RemoveInactiveShots(shots);
       }
 
       DrawCentipedes(centipedes);

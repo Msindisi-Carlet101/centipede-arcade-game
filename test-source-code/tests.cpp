@@ -358,3 +358,36 @@ TEST_CASE("The game's twelve-segment centipede moves across the playfield")
     CHECK(centipede.GetSegmentX(0) == 793);
     CHECK(centipede.GetSegmentY(0) == 50);
 }
+
+TEST_CASE("A laser shot can remove a centipede segment")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    LaserShot shot(61, 40, 4, 14, 10);
+
+    shot.Update(); // shot is now at y = 30 and touches the segment's edge
+    CHECK_FALSE(centipede.RemoveSegmentIfHit(shot.GetBounds()).hit);
+
+    shot.Update(); // shot is now at y = 20 and overlaps the head
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot.GetBounds());
+
+    CHECK(outcome.hit);
+    CHECK(centipede.GetSegmentCount() == 1);
+    CHECK(centipede.GetSegmentX(0) == 50);
+}
+
+TEST_CASE("A laser shot hitting an interior segment creates a rear section")
+{
+    Centipede centipede(60, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    LaserShot shot(41, 40, 4, 14, 10);
+
+    shot.Update();
+    shot.Update();
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot.GetBounds());
+
+    REQUIRE(outcome.hit);
+    REQUIRE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(outcome.new_centipede->GetSegmentCount() == 2);
+}
