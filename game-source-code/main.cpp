@@ -1,14 +1,301 @@
 #include <raylib-cpp.hpp>
 #include "Blaster.h"
+#include <vector>
+#include <algorithm>
+#include "LaserShot.h"
+#include "Centipede.h"
+#include <fstream>
+#include <string>
+#include "Mushroom.h"
+#include "Score.h"
+#include <optional>
+#include "Spider.h"
+#include "Lives.h"
+
 using namespace raylib;
 
 /** @brief The overall state of the game, owned and switched on by main(). */
 enum class GameState
 {
   kStartScreen, /**< Showing the splash screen, waiting for ENTER. */
-  kPlaying,     /**< Gameplay is active; the blaster responds to input. */
-  kPaused       /**< Gameplay is frozen; the blaster does not update. */
+  kPlaying,     /**< Gameplay is active. */
+  kPaused,      /**< Gameplay is frozen. */
+  kWon,         /**< All centipedes have been eliminated. */
+  kLost         /**< No lives remain. */
 };
+
+void FireShotIfRequested(std::vector<LaserShot> &shots,
+                         const Blaster &blaster)
+{
+  if (!IsKeyPressed(KEY_SPACE))
+  {
+    return;
+  }
+
+  const float shot_width = 4;
+  const float shot_height = 14;
+  float x = blaster.GetX() + blaster.GetWidth() / 2 - shot_width / 2;
+  float y = blaster.GetY() - shot_height;
+  shots.emplace_back(x, y, shot_width, shot_height, 10);
+}
+
+void DrawShots(const std::vector<LaserShot> &shots)
+{
+  for (const LaserShot &shot : shots)
+  {
+    shot.Draw();
+  }
+}
+
+void RemoveInactiveShots(std::vector<LaserShot> &shots)
+{
+  shots.erase(
+      std::remove_if(shots.begin(), shots.end(),
+                     [](const LaserShot &shot)
+                     { return !shot.IsActive(); }),
+      shots.end());
+}
+
+void SpawnInitialCentipede(std::vector<Centipede> &centipedes,
+                           float segment_size, int screen_width)
+{
+  centipedes.clear();
+  centipedes.emplace_back(
+      screen_width / 2 - segment_size / 2, 50, 12,
+      segment_size, 3, segment_size,
+      Centipede::Direction::kRight);
+}
+
+void UpdateCentipedes(std::vector<Centipede> &centipedes, int screen_width,
+                      const std::vector<Bounds> &obstacles)
+{
+  for (Centipede &centipede : centipedes)
+  {
+    centipede.Update(screen_width, obstacles);
+  }
+}
+
+void DrawCentipedes(const std::vector<Centipede> &centipedes)
+{
+  for (const Centipede &centipede : centipedes)
+  {
+    centipede.Draw();
+  }
+}
+
+void HandleShotCentipedeHits(std::vector<LaserShot> &shots,
+                             std::vector<Centipede> &centipedes,
+                             std::vector<Mushroom> &mushrooms,
+                             float mushroom_size, Score &score)
+{
+  std::vector<Centipede> new_centipedes;
+
+  for (LaserShot &shot : shots)
+  {
+    if (!shot.IsActive())
+    {
+      continue;
+    }
+
+    for (Centipede &centipede : centipedes)
+    {
+      if (centipede.IsEliminated())
+      {
+        continue;
+      }
+
+      HitOutcome outcome = centipede.RemoveSegmentIfHit(shot.GetBounds());
+      if (outcome.hit)
+      {
+        shot.Deactivate();
+        score.Add(10);
+        mushrooms.emplace_back(outcome.hit_x, outcome.hit_y, mushroom_size);
+        if (outcome.new_centipede.has_value())
+        {
+          new_centipedes.push_back(*outcome.new_centipede);
+        }
+        break;
+      }
+    }
+  }
+
+  centipedes.insert(centipedes.end(),
+                    new_centipedes.begin(), new_centipedes.end());
+
+  centipedes.erase(
+      std::remove_if(centipedes.begin(), centipedes.end(),
+                     [](const Centipede &centipede)
+                     { return centipede.IsEliminated(); }),
+      centipedes.end());
+}
+
+std::vector<Mushroom> LoadMushroomsFromFile(const std::string &path,
+                                            float size)
+{
+  std::vector<Mushroom> mushrooms;
+  std::ifstream file(path);
+  float x;
+  float y;
+
+  while (file >> x >> y)
+  {
+    mushrooms.emplace_back(x, y, size);
+  }
+  return mushrooms;
+}
+
+std::vector<Bounds> GetMushroomBounds(
+    const std::vector<Mushroom> &mushrooms)
+{
+  std::vector<Bounds> bounds;
+  for (const Mushroom &mushroom : mushrooms)
+  {
+    bounds.push_back(mushroom.GetBounds());
+  }
+  return bounds;
+}
+
+void DrawMushrooms(const std::vector<Mushroom> &mushrooms)
+{
+  for (const Mushroom &mushroom : mushrooms)
+  {
+    mushroom.Draw();
+  }
+}
+
+void HandleShotMushroomHits(std::vector<LaserShot> &shots,
+                            std::vector<Mushroom> &mushrooms,
+                            Score &score)
+{
+  for (LaserShot &shot : shots)
+  {
+    if (!shot.IsActive())
+    {
+      continue;
+    }
+
+    for (Mushroom &mushroom : mushrooms)
+    {
+      if (mushroom.IsDestroyed() ||
+          !Overlaps(shot.GetBounds(), mushroom.GetBounds()))
+      {
+        continue;
+      }
+       if (mushroom.RegisterHit())
+      {
+        score.Add(50);
+      }
+      shot.Deactivate();
+      break;
+    }
+  }
+
+  mushrooms.erase(
+      std::remove_if(mushrooms.begin(), mushrooms.end(),
+                     [](const Mushroom &mushroom)
+                     { return mushroom.IsDestroyed(); }),
+      mushrooms.end());
+}
+
+void DrawScore(const Score &score)
+{
+  Text score_text{"SCORE: " + std::to_string(score.GetTotal()), 24};
+  score_text.Draw(raylib::Vector2{20, 10});
+}
+
+void DrawLives(const Lives &lives, int screen_width)
+{
+  Text lives_text{"LIVES: " + std::to_string(lives.GetRemaining()), 24};
+  lives_text.Draw(raylib::Vector2{static_cast<float>(screen_width - 160), 10});
+}
+
+bool LoseLifeAndRespawn(Lives &lives, Blaster &blaster,
+                        std::vector<Centipede> &centipedes,
+                        std::vector<LaserShot> &shots,
+                        std::optional<Spider> &spider,
+                        float segment_size, int screen_width)
+{
+  lives.LoseLife();
+  spider.reset();
+  if (lives.IsGameOver())
+  {
+    return true;
+  }
+
+  blaster.Reset();
+  shots.clear();
+  SpawnInitialCentipede(centipedes, segment_size, screen_width);
+  return false;
+}
+
+void MaybeSpawnSpider(std::optional<Spider> &spider, int &spawn_timer,
+                      const Bounds &area, float size, int speed)
+{
+  if (spider && spider->IsActive())
+  {
+    return;
+  }
+  if (--spawn_timer > 0)
+  {
+    return;
+  }
+
+  float x = static_cast<float>(GetRandomValue(
+      static_cast<int>(area.x),
+      static_cast<int>(area.x + area.width - size)));
+  float y = static_cast<float>(GetRandomValue(
+      static_cast<int>(area.y),
+      static_cast<int>(area.y + area.height - size)));
+  spider.emplace(x, y, size, speed);
+  spawn_timer = GetRandomValue(180, 360);
+}
+
+void UpdateSpider(std::optional<Spider> &spider, int &horizontal_direction,
+                  int &vertical_direction, int &direction_timer,
+                  const Bounds &area)
+{
+  if (!spider || !spider->IsActive())
+  {
+    return;
+  }
+
+  if (--direction_timer <= 0)
+  {
+    horizontal_direction = GetRandomValue(-1, 1);
+    vertical_direction = GetRandomValue(-1, 1);
+    direction_timer = GetRandomValue(20, 60);
+  }
+  spider->Move(horizontal_direction, vertical_direction, area);
+}
+
+void HandleShotSpiderHits(std::vector<LaserShot> &shots,
+                          std::optional<Spider> &spider, Score &score)
+{
+  if (!spider || !spider->IsActive())
+  {
+    return;
+  }
+
+  for (LaserShot &shot : shots)
+  {
+    if (shot.IsActive() &&
+        Overlaps(shot.GetBounds(), spider->GetBounds()))
+    {
+      shot.Deactivate();
+      spider->Deactivate();
+      score.Add(300);
+      break;
+    }
+  }
+}
+
+void DrawSpider(const std::optional<Spider> &spider)
+{
+  if (spider)
+  {
+    spider->Draw();
+  }
+}
 
 int main()
 {
@@ -26,6 +313,27 @@ int main()
       blaster_width,
       blaster_height,
       6);
+
+  std::vector<LaserShot> shots;
+
+  const float segment_size = 20;
+  std::vector<Centipede> centipedes;
+  SpawnInitialCentipede(centipedes, segment_size, screen_width);
+  std::vector<Mushroom> mushrooms =
+      LoadMushroomsFromFile("resources/mushrooms.txt", segment_size);
+  Score score;
+  const int starting_lives = 3;
+  Lives lives(starting_lives);
+
+  const float spider_size = 30;
+  const Bounds spider_area{
+      0, screen_height - 220.0f,
+      static_cast<float>(screen_width), 190.0f};
+  std::optional<Spider> spider;
+  int spider_spawn_timer = GetRandomValue(120, 240);
+  int spider_direction_timer = 0;
+  int spider_horizontal_direction = 0;
+  int spider_vertical_direction = 0;
 
   GameState state = GameState::kStartScreen;
 
@@ -50,6 +358,9 @@ int main()
       Text reset_text{"R - Reset the blaster to its starting position", 24};
       reset_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 360});
 
+      Text fire_text{"SPACE - Fire", 24};
+      fire_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 400});
+
       Text start_text{"Press ENTER to start", 30};
       start_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 160), 450});
 
@@ -60,7 +371,7 @@ int main()
       break;
     }
 
-    case GameState::kPlaying:
+        case GameState::kPlaying:
     {
       if (IsKeyPressed(KEY_P))
       {
@@ -74,6 +385,68 @@ int main()
       {
         blaster.Update(window);
       }
+
+      if (state == GameState::kPlaying)
+      {
+        FireShotIfRequested(shots, blaster);
+        for (LaserShot &shot : shots)
+        {
+          shot.Update();
+        }
+
+        MaybeSpawnSpider(spider, spider_spawn_timer,
+                         spider_area, spider_size, 3);
+        UpdateSpider(spider, spider_horizontal_direction,
+                     spider_vertical_direction, spider_direction_timer,
+                     spider_area);
+        UpdateCentipedes(centipedes, screen_width,
+                         GetMushroomBounds(mushrooms));
+
+        bool centipede_reached_blaster = std::any_of(
+            centipedes.begin(), centipedes.end(),
+            [&blaster](const Centipede &centipede)
+            { return centipede.HasReachedRow(blaster.GetY()); });
+
+        if (centipede_reached_blaster)
+        {
+          if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
+                                 spider, segment_size, screen_width))
+          {
+            state = GameState::kLost;
+          }
+        }
+        else
+        {
+          HandleShotCentipedeHits(shots, centipedes, mushrooms,
+                                  segment_size, score);
+          HandleShotMushroomHits(shots, mushrooms, score);
+          HandleShotSpiderHits(shots, spider, score);
+          RemoveInactiveShots(shots);
+
+          Bounds blaster_bounds{blaster.GetX(), blaster.GetY(),
+                                blaster.GetWidth(), blaster.GetHeight()};
+          if (spider && spider->IsActive() &&
+              Overlaps(spider->GetBounds(), blaster_bounds))
+          {
+            if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
+                                   spider, segment_size, screen_width))
+            {
+              state = GameState::kLost;
+            }
+          }
+          else if (centipedes.empty())
+          {
+            state = GameState::kWon;
+          }
+        }
+      }
+
+      DrawMushrooms(mushrooms);
+      DrawSpider(spider);
+      DrawCentipedes(centipedes);
+      DrawShots(shots);
+      DrawScore(score);
+      DrawLives(lives, screen_width);
       blaster.Draw();
       break;
     }
@@ -83,6 +456,12 @@ int main()
       // The blaster is drawn but never updated here, so movement genuinely
       // stops rather than merely being hidden behind the paused message.
       blaster.Draw();
+      DrawMushrooms(mushrooms);
+      DrawSpider(spider);
+      DrawCentipedes(centipedes);
+      DrawShots(shots);
+      DrawScore(score);
+      DrawLives(lives, screen_width);
 
       Text paused_text{"PAUSED - Press P to resume", 36};
       paused_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), static_cast<float>(screen_height / 2 - 20)});
@@ -94,6 +473,48 @@ int main()
       else if (IsKeyPressed(KEY_R))
       {
         blaster.Reset();
+        state = GameState::kPlaying;
+      }
+      
+            break;
+    }
+
+    case GameState::kWon:
+    case GameState::kLost:
+    {
+      DrawMushrooms(mushrooms);
+      DrawSpider(spider);
+      DrawCentipedes(centipedes);
+      DrawShots(shots);
+      blaster.Draw();
+      DrawScore(score);
+      DrawLives(lives, screen_width);
+
+      Text result_text{
+          state == GameState::kWon ? "YOU WIN" : "GAME OVER", 60};
+      result_text.Draw(raylib::Vector2{
+          static_cast<float>(screen_width / 2 - 180),
+          static_cast<float>(screen_height / 2 - 40)});
+
+      Text restart_text{"Press ENTER to play again", 24};
+      restart_text.Draw(raylib::Vector2{
+          static_cast<float>(screen_width / 2 - 150),
+          static_cast<float>(screen_height / 2 + 30)});
+
+      if (IsKeyPressed(KEY_ENTER))
+      {
+        blaster.Reset();
+        shots.clear();
+        spider.reset();
+        spider_spawn_timer = GetRandomValue(120, 240);
+        spider_direction_timer = 0;
+        spider_horizontal_direction = 0;
+        spider_vertical_direction = 0;
+        SpawnInitialCentipede(centipedes, segment_size, screen_width);
+        mushrooms = LoadMushroomsFromFile(
+            "resources/mushrooms.txt", segment_size);
+        score.Reset();
+        lives.Reset(starting_lives);
         state = GameState::kPlaying;
       }
       break;

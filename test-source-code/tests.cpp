@@ -3,6 +3,10 @@
 #include "Blaster.h"
 #include "Centipede.h"
 #include "Bounds.h"
+#include "LaserShot.h"
+#include "Mushroom.h"
+#include "Score.h"
+#include "Spider.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -307,4 +311,197 @@ TEST_CASE("Rear section keeps its bend after a split")
     }
 
     CHECK(rear.GetSegmentY(1) == 30);
+}
+
+TEST_CASE("LaserShot moves upward while active")
+{
+    LaserShot shot(100, 500, 4, 14, 10);
+
+    shot.Update();
+
+    CHECK(shot.GetX() == 100);
+    CHECK(shot.GetY() == 490);
+    CHECK(shot.IsActive());
+}
+
+TEST_CASE("LaserShot becomes inactive after leaving the top of the screen")
+{
+    LaserShot shot(100, 2, 4, 14, 20);
+
+    shot.Update();
+
+    CHECK_FALSE(shot.IsActive());
+}
+
+TEST_CASE("An inactive LaserShot does not move")
+{
+    LaserShot shot(100, 500, 4, 14, 10);
+    shot.Deactivate();
+
+    shot.Update();
+
+    CHECK(shot.GetY() == 500);
+}
+
+TEST_CASE("The game's twelve-segment centipede moves across the playfield")
+{
+    const int screen_width = 1600;
+    const float segment_size = 20;
+    Centipede centipede(
+        screen_width / 2 - segment_size / 2, 50, 12,
+        segment_size, 3, segment_size,
+        Centipede::Direction::kRight);
+
+    CHECK(centipede.GetSegmentCount() == 12);
+    CHECK(centipede.GetSegmentX(0) == 790);
+    CHECK(centipede.GetSegmentX(11) == 570);
+
+    centipede.Update(screen_width);
+
+    CHECK(centipede.GetSegmentX(0) == 793);
+    CHECK(centipede.GetSegmentY(0) == 50);
+}
+
+TEST_CASE("A laser shot can remove a centipede segment")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    LaserShot shot(61, 40, 4, 14, 10);
+
+    shot.Update(); // shot is now at y = 30 and touches the segment's edge
+    CHECK_FALSE(centipede.RemoveSegmentIfHit(shot.GetBounds()).hit);
+
+    shot.Update(); // shot is now at y = 20 and overlaps the head
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot.GetBounds());
+
+    CHECK(outcome.hit);
+    CHECK(centipede.GetSegmentCount() == 1);
+    CHECK(centipede.GetSegmentX(0) == 50);
+}
+
+TEST_CASE("A laser shot hitting an interior segment creates a rear section")
+{
+    Centipede centipede(60, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    LaserShot shot(41, 40, 4, 14, 10);
+
+    shot.Update();
+    shot.Update();
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot.GetBounds());
+
+    REQUIRE(outcome.hit);
+    REQUIRE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(outcome.new_centipede->GetSegmentCount() == 2);
+}
+
+TEST_CASE("A centipede reverses before a mushroom")
+{
+    Mushroom mushroom(70, 20, 10);
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> obstacles{mushroom.GetBounds()};
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentY(0) == 30);
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 58);
+}
+
+TEST_CASE("A mushroom is destroyed on its fourth laser hit")
+{
+    Mushroom mushroom(70, 20, 10);
+
+    for (int hit = 0; hit < 3; ++hit)
+    {
+        LaserShot shot(72, 20, 4, 14, 10);
+        CHECK(Overlaps(shot.GetBounds(), mushroom.GetBounds()));
+        CHECK_FALSE(mushroom.RegisterHit());
+        CHECK_FALSE(mushroom.IsDestroyed());
+    }
+
+    LaserShot final_shot(72, 20, 4, 14, 10);
+    CHECK(Overlaps(final_shot.GetBounds(), mushroom.GetBounds()));
+    CHECK(mushroom.RegisterHit());
+    CHECK(mushroom.IsDestroyed());
+}
+
+TEST_CASE("A segment hit supplies a position for a new mushroom and earns points")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Score score;
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit({61, 21, 4, 4});
+    REQUIRE(outcome.hit);
+
+    Mushroom mushroom(outcome.hit_x, outcome.hit_y, 10);
+    score.Add(10);
+
+    CHECK(mushroom.GetX() == 60);
+    CHECK(mushroom.GetY() == 20);
+    CHECK(score.GetTotal() == 10);
+}
+
+TEST_CASE("Destroying a mushroom awards points only on the fourth hit")
+{
+    Mushroom mushroom(70, 20, 10);
+    Score score;
+
+    for (int hit = 0; hit < 4; ++hit)
+    {
+        if (mushroom.RegisterHit())
+        {
+            score.Add(50);
+        }
+    }
+
+    CHECK(mushroom.IsDestroyed());
+    CHECK(score.GetTotal() == 50);
+}
+
+TEST_CASE("Spider moves in both directions within its play area")
+{
+    Spider spider(10, 20, 30, 3);
+    Bounds area{0, 0, 100, 100};
+
+    spider.Move(1, -1, area);
+
+    CHECK(spider.GetX() == 13);
+    CHECK(spider.GetY() == 17);
+    CHECK(spider.GetBounds().width == 30);
+}
+
+TEST_CASE("Spider stays inside its play area and stops when inactive")
+{
+    Spider spider(69, 1, 30, 3);
+    Bounds area{0, 0, 100, 100};
+
+    spider.Move(1, -1, area);
+    CHECK(spider.GetX() == 70);
+    CHECK(spider.GetY() == 0);
+
+    spider.Deactivate();
+    spider.Move(-1, 1, area);
+    CHECK_FALSE(spider.IsActive());
+    CHECK(spider.GetX() == 70);
+    CHECK(spider.GetY() == 0);
+}
+
+TEST_CASE("A laser hit can deactivate a spider and award points")
+{
+    Spider spider(100, 700, 30, 3);
+    LaserShot shot(105, 705, 4, 14, 10);
+    Score score;
+
+    REQUIRE(Overlaps(shot.GetBounds(), spider.GetBounds()));
+    shot.Deactivate();
+    spider.Deactivate();
+    score.Add(300);
+
+    CHECK_FALSE(shot.IsActive());
+    CHECK_FALSE(spider.IsActive());
+    CHECK(score.GetTotal() == 300);
 }
