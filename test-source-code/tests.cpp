@@ -125,12 +125,15 @@ TEST_CASE("A shot removes the first segment it overlaps")
 {
     Centipede centipede(60, 20, 3, 10, 2, 10,
                         Centipede::Direction::kRight);
-    Bounds shot{51, 22, 4, 4}; // overlaps segment 1 at x = 50
+    Bounds shot{41, 22, 4, 4}; // overlaps the tail at x = 40
 
-    CHECK(centipede.RemoveSegmentIfHit(shot));
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
     CHECK(centipede.GetSegmentCount() == 2);
     CHECK(centipede.GetSegmentX(0) == 60);
-    CHECK(centipede.GetSegmentX(1) == 40);
+    CHECK(centipede.GetSegmentX(1) == 50);
     CHECK_FALSE(centipede.IsEliminated());
 }
 
@@ -140,7 +143,10 @@ TEST_CASE("A missed shot leaves every segment unchanged")
                         Centipede::Direction::kRight);
     Bounds shot{80, 20, 5, 5};
 
-    CHECK_FALSE(centipede.RemoveSegmentIfHit(shot));
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK_FALSE(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
     CHECK(centipede.GetSegmentCount() == 2);
     CHECK(centipede.GetSegmentX(0) == 60);
     CHECK(centipede.GetSegmentX(1) == 50);
@@ -152,9 +158,42 @@ TEST_CASE("Removing the final segment eliminates the centipede")
                         Centipede::Direction::kRight);
     Bounds shot{60, 20, 10, 10};
 
-    CHECK(centipede.RemoveSegmentIfHit(shot));
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
     CHECK(centipede.GetSegmentCount() == 0);
     CHECK(centipede.IsEliminated());
     centipede.Update(100);
     CHECK(centipede.IsEliminated());
+}
+
+TEST_CASE("A head hit removes the head without splitting")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{61, 22, 4, 4};
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 50);
+}
+
+TEST_CASE("An interior hit splits the front and rear")
+{
+    Centipede centipede(60, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{41, 22, 4, 4}; // overlaps segment 2 at x = 40
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    REQUIRE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(outcome.new_centipede->GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(1) == 50);
+    CHECK(outcome.new_centipede->GetSegmentX(0) == 30);
 }

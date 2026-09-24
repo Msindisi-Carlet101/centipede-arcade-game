@@ -79,7 +79,7 @@ float Centipede::GetSegmentSize() const
     return segment_size_;
 }
 
-bool Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
+HitOutcome Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
 {
     for (std::size_t i = 0; i < segments_.size(); ++i)
     {
@@ -88,14 +88,36 @@ bool Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
             segment_size_, segment_size_
         };
 
-        if (Overlaps(shot_bounds, segment_bounds))
+        if (!Overlaps(shot_bounds, segment_bounds))
+        {
+            continue;
+        }
+
+        HitOutcome outcome;
+        outcome.hit = true;
+
+        if (i > 0 && i + 1 < segments_.size())
+        {
+            const Segment &rear_head = segments_[i + 1];
+            int rear_count = static_cast<int>(segments_.size() - i - 1);
+
+            outcome.new_centipede.emplace(
+                rear_head.x, rear_head.y, rear_count,
+                segment_size_, speed_, row_height_, direction_);
+
+            outcome.new_centipede->segments_.assign(
+                segments_.begin() + i + 1, segments_.end());
+            segments_.erase(segments_.begin() + i, segments_.end());
+        }
+        else
         {
             segments_.erase(segments_.begin() + i);
-            return true;
         }
+
+        return outcome;
     }
 
-    return false;
+    return {};
 }
 
 bool Centipede::IsEliminated() const
