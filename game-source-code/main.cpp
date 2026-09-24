@@ -10,6 +10,7 @@
 #include "Score.h"
 #include <optional>
 #include "Spider.h"
+#include "Lives.h"
 
 using namespace raylib;
 
@@ -17,8 +18,10 @@ using namespace raylib;
 enum class GameState
 {
   kStartScreen, /**< Showing the splash screen, waiting for ENTER. */
-  kPlaying,     /**< Gameplay is active; the blaster responds to input. */
-  kPaused       /**< Gameplay is frozen; the blaster does not update. */
+  kPlaying,     /**< Gameplay is active. */
+  kPaused,      /**< Gameplay is frozen. */
+  kWon,         /**< All centipedes have been eliminated. */
+  kLost         /**< No lives remain. */
 };
 
 void FireShotIfRequested(std::vector<LaserShot> &shots,
@@ -200,6 +203,31 @@ void DrawScore(const Score &score)
   score_text.Draw(raylib::Vector2{20, 10});
 }
 
+void DrawLives(const Lives &lives, int screen_width)
+{
+  Text lives_text{"LIVES: " + std::to_string(lives.GetRemaining()), 24};
+  lives_text.Draw(raylib::Vector2{static_cast<float>(screen_width - 160), 10});
+}
+
+bool LoseLifeAndRespawn(Lives &lives, Blaster &blaster,
+                        std::vector<Centipede> &centipedes,
+                        std::vector<LaserShot> &shots,
+                        std::optional<Spider> &spider,
+                        float segment_size, int screen_width)
+{
+  lives.LoseLife();
+  spider.reset();
+  if (lives.IsGameOver())
+  {
+    return true;
+  }
+
+  blaster.Reset();
+  shots.clear();
+  SpawnInitialCentipede(centipedes, segment_size, screen_width);
+  return false;
+}
+
 void MaybeSpawnSpider(std::optional<Spider> &spider, int &spawn_timer,
                       const Bounds &area, float size, int speed)
 {
@@ -294,6 +322,8 @@ int main()
   std::vector<Mushroom> mushrooms =
       LoadMushroomsFromFile("resources/mushrooms.txt", segment_size);
   Score score;
+  const int starting_lives = 3;
+  Lives lives(starting_lives);
 
   const float spider_size = 30;
   const Bounds spider_area{
@@ -341,7 +371,7 @@ int main()
       break;
     }
 
-    case GameState::kPlaying:
+        case GameState::kPlaying:
     {
       if (IsKeyPressed(KEY_P))
       {
@@ -363,6 +393,7 @@ int main()
         {
           shot.Update();
         }
+
         MaybeSpawnSpider(spider, spider_spawn_timer,
                          spider_area, spider_size, 3);
         UpdateSpider(spider, spider_horizontal_direction,
@@ -370,11 +401,44 @@ int main()
                      spider_area);
         UpdateCentipedes(centipedes, screen_width,
                          GetMushroomBounds(mushrooms));
-        HandleShotCentipedeHits(shots, centipedes, mushrooms,
-                                segment_size, score);
-        HandleShotMushroomHits(shots, mushrooms, score);
-        HandleShotSpiderHits(shots, spider, score);
-        RemoveInactiveShots(shots);
+
+        bool centipede_reached_blaster = std::any_of(
+            centipedes.begin(), centipedes.end(),
+            [&blaster](const Centipede &centipede)
+            { return centipede.HasReachedRow(blaster.GetY()); });
+
+        if (centipede_reached_blaster)
+        {
+          if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
+                                 spider, segment_size, screen_width))
+          {
+            state = GameState::kLost;
+          }
+        }
+        else
+        {
+          HandleShotCentipedeHits(shots, centipedes, mushrooms,
+                                  segment_size, score);
+          HandleShotMushroomHits(shots, mushrooms, score);
+          HandleShotSpiderHits(shots, spider, score);
+          RemoveInactiveShots(shots);
+
+          Bounds blaster_bounds{blaster.GetX(), blaster.GetY(),
+                                blaster.GetWidth(), blaster.GetHeight()};
+          if (spider && spider->IsActive() &&
+              Overlaps(spider->GetBounds(), blaster_bounds))
+          {
+            if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
+                                   spider, segment_size, screen_width))
+            {
+              state = GameState::kLost;
+            }
+          }
+          else if (centipedes.empty())
+          {
+            state = GameState::kWon;
+          }
+        }
       }
 
       DrawMushrooms(mushrooms);
@@ -382,6 +446,7 @@ int main()
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
+      DrawLives(lives, screen_width);
       blaster.Draw();
       break;
     }
@@ -396,6 +461,7 @@ int main()
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
+      DrawLives(lives, screen_width);
 
       Text paused_text{"PAUSED - Press P to resume", 36};
       paused_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), static_cast<float>(screen_height / 2 - 20)});
@@ -407,6 +473,48 @@ int main()
       else if (IsKeyPressed(KEY_R))
       {
         blaster.Reset();
+        state = GameState::kPlaying;
+      }
+      
+            break;
+    }
+
+    case GameState::kWon:
+    case GameState::kLost:
+    {
+      DrawMushrooms(mushrooms);
+      DrawSpider(spider);
+      DrawCentipedes(centipedes);
+      DrawShots(shots);
+      blaster.Draw();
+      DrawScore(score);
+      DrawLives(lives, screen_width);
+
+      Text result_text{
+          state == GameState::kWon ? "YOU WIN" : "GAME OVER", 60};
+      result_text.Draw(raylib::Vector2{
+          static_cast<float>(screen_width / 2 - 180),
+          static_cast<float>(screen_height / 2 - 40)});
+
+      Text restart_text{"Press ENTER to play again", 24};
+      restart_text.Draw(raylib::Vector2{
+          static_cast<float>(screen_width / 2 - 150),
+          static_cast<float>(screen_height / 2 + 30)});
+
+      if (IsKeyPressed(KEY_ENTER))
+      {
+        blaster.Reset();
+        shots.clear();
+        spider.reset();
+        spider_spawn_timer = GetRandomValue(120, 240);
+        spider_direction_timer = 0;
+        spider_horizontal_direction = 0;
+        spider_vertical_direction = 0;
+        SpawnInitialCentipede(centipedes, segment_size, screen_width);
+        mushrooms = LoadMushroomsFromFile(
+            "resources/mushrooms.txt", segment_size);
+        score.Reset();
+        lives.Reset(starting_lives);
         state = GameState::kPlaying;
       }
       break;
