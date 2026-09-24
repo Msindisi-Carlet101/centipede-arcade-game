@@ -4,6 +4,7 @@
 #include "Centipede.h"
 #include "Bounds.h"
 #include "LaserShot.h"
+#include "Mushroom.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -390,4 +391,19 @@ TEST_CASE("A laser shot hitting an interior segment creates a rear section")
     REQUIRE(outcome.new_centipede.has_value());
     CHECK(centipede.GetSegmentCount() == 2);
     CHECK(outcome.new_centipede->GetSegmentCount() == 2);
+}
+
+TEST_CASE("A centipede reverses before a mushroom")
+{
+    Mushroom mushroom(70, 20, 10);
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> obstacles{mushroom.GetBounds()};
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentY(0) == 30);
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 58);
 }

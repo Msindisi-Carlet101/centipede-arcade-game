@@ -4,6 +4,9 @@
 #include <algorithm>
 #include "LaserShot.h"
 #include "Centipede.h"
+#include <fstream>
+#include <string>
+#include "Mushroom.h"
 
 using namespace raylib;
 
@@ -57,11 +60,12 @@ void SpawnInitialCentipede(std::vector<Centipede> &centipedes,
       Centipede::Direction::kRight);
 }
 
-void UpdateCentipedes(std::vector<Centipede> &centipedes, int screen_width)
+void UpdateCentipedes(std::vector<Centipede> &centipedes, int screen_width,
+                      const std::vector<Bounds> &obstacles)
 {
   for (Centipede &centipede : centipedes)
   {
-    centipede.Update(screen_width);
+    centipede.Update(screen_width, obstacles);
   }
 }
 
@@ -115,6 +119,40 @@ void HandleShotCentipedeHits(std::vector<LaserShot> &shots,
       centipedes.end());
 }
 
+std::vector<Mushroom> LoadMushroomsFromFile(const std::string &path,
+                                            float size)
+{
+  std::vector<Mushroom> mushrooms;
+  std::ifstream file(path);
+  float x;
+  float y;
+
+  while (file >> x >> y)
+  {
+    mushrooms.emplace_back(x, y, size);
+  }
+  return mushrooms;
+}
+
+std::vector<Bounds> GetMushroomBounds(
+    const std::vector<Mushroom> &mushrooms)
+{
+  std::vector<Bounds> bounds;
+  for (const Mushroom &mushroom : mushrooms)
+  {
+    bounds.push_back(mushroom.GetBounds());
+  }
+  return bounds;
+}
+
+void DrawMushrooms(const std::vector<Mushroom> &mushrooms)
+{
+  for (const Mushroom &mushroom : mushrooms)
+  {
+    mushroom.Draw();
+  }
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -137,6 +175,8 @@ int main()
   const float segment_size = 20;
   std::vector<Centipede> centipedes;
   SpawnInitialCentipede(centipedes, segment_size, screen_width);
+  std::vector<Mushroom> mushrooms =
+      LoadMushroomsFromFile("resources/mushrooms.txt", segment_size);
 
   GameState state = GameState::kStartScreen;
 
@@ -196,11 +236,13 @@ int main()
         {
           shot.Update();
         }
-        UpdateCentipedes(centipedes, screen_width);
+        UpdateCentipedes(centipedes, screen_width,
+                         GetMushroomBounds(mushrooms));
         HandleShotCentipedeHits(shots, centipedes);
         RemoveInactiveShots(shots);
       }
 
+      DrawMushrooms(mushrooms);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       blaster.Draw();
@@ -212,6 +254,7 @@ int main()
       // The blaster is drawn but never updated here, so movement genuinely
       // stops rather than merely being hidden behind the paused message.
       blaster.Draw();
+      DrawMushrooms(mushrooms);
       DrawCentipedes(centipedes);
       DrawShots(shots);
 
