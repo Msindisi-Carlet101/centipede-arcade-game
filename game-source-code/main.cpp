@@ -8,6 +8,8 @@
 #include <string>
 #include "Mushroom.h"
 #include "Score.h"
+#include <optional>
+#include "Spider.h"
 
 using namespace raylib;
 
@@ -198,6 +200,75 @@ void DrawScore(const Score &score)
   score_text.Draw(raylib::Vector2{20, 10});
 }
 
+void MaybeSpawnSpider(std::optional<Spider> &spider, int &spawn_timer,
+                      const Bounds &area, float size, int speed)
+{
+  if (spider && spider->IsActive())
+  {
+    return;
+  }
+  if (--spawn_timer > 0)
+  {
+    return;
+  }
+
+  float x = static_cast<float>(GetRandomValue(
+      static_cast<int>(area.x),
+      static_cast<int>(area.x + area.width - size)));
+  float y = static_cast<float>(GetRandomValue(
+      static_cast<int>(area.y),
+      static_cast<int>(area.y + area.height - size)));
+  spider.emplace(x, y, size, speed);
+  spawn_timer = GetRandomValue(180, 360);
+}
+
+void UpdateSpider(std::optional<Spider> &spider, int &horizontal_direction,
+                  int &vertical_direction, int &direction_timer,
+                  const Bounds &area)
+{
+  if (!spider || !spider->IsActive())
+  {
+    return;
+  }
+
+  if (--direction_timer <= 0)
+  {
+    horizontal_direction = GetRandomValue(-1, 1);
+    vertical_direction = GetRandomValue(-1, 1);
+    direction_timer = GetRandomValue(20, 60);
+  }
+  spider->Move(horizontal_direction, vertical_direction, area);
+}
+
+void HandleShotSpiderHits(std::vector<LaserShot> &shots,
+                          std::optional<Spider> &spider, Score &score)
+{
+  if (!spider || !spider->IsActive())
+  {
+    return;
+  }
+
+  for (LaserShot &shot : shots)
+  {
+    if (shot.IsActive() &&
+        Overlaps(shot.GetBounds(), spider->GetBounds()))
+    {
+      shot.Deactivate();
+      spider->Deactivate();
+      score.Add(300);
+      break;
+    }
+  }
+}
+
+void DrawSpider(const std::optional<Spider> &spider)
+{
+  if (spider)
+  {
+    spider->Draw();
+  }
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -223,6 +294,16 @@ int main()
   std::vector<Mushroom> mushrooms =
       LoadMushroomsFromFile("resources/mushrooms.txt", segment_size);
   Score score;
+
+  const float spider_size = 30;
+  const Bounds spider_area{
+      0, screen_height - 220.0f,
+      static_cast<float>(screen_width), 190.0f};
+  std::optional<Spider> spider;
+  int spider_spawn_timer = GetRandomValue(120, 240);
+  int spider_direction_timer = 0;
+  int spider_horizontal_direction = 0;
+  int spider_vertical_direction = 0;
 
   GameState state = GameState::kStartScreen;
 
@@ -282,15 +363,22 @@ int main()
         {
           shot.Update();
         }
+        MaybeSpawnSpider(spider, spider_spawn_timer,
+                         spider_area, spider_size, 3);
+        UpdateSpider(spider, spider_horizontal_direction,
+                     spider_vertical_direction, spider_direction_timer,
+                     spider_area);
         UpdateCentipedes(centipedes, screen_width,
                          GetMushroomBounds(mushrooms));
         HandleShotCentipedeHits(shots, centipedes, mushrooms,
                                 segment_size, score);
         HandleShotMushroomHits(shots, mushrooms, score);
+        HandleShotSpiderHits(shots, spider, score);
         RemoveInactiveShots(shots);
       }
 
       DrawMushrooms(mushrooms);
+      DrawSpider(spider);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
@@ -304,6 +392,7 @@ int main()
       // stops rather than merely being hidden behind the paused message.
       blaster.Draw();
       DrawMushrooms(mushrooms);
+      DrawSpider(spider);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);

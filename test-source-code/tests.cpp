@@ -489,3 +489,19 @@ TEST_CASE("Spider stays inside its play area and stops when inactive")
     CHECK(spider.GetX() == 70);
     CHECK(spider.GetY() == 0);
 }
+
+TEST_CASE("A laser hit can deactivate a spider and award points")
+{
+    Spider spider(100, 700, 30, 3);
+    LaserShot shot(105, 705, 4, 14, 10);
+    Score score;
+
+    REQUIRE(Overlaps(shot.GetBounds(), spider.GetBounds()));
+    shot.Deactivate();
+    spider.Deactivate();
+    score.Add(300);
+
+    CHECK_FALSE(shot.IsActive());
+    CHECK_FALSE(spider.IsActive());
+    CHECK(score.GetTotal() == 300);
+}
