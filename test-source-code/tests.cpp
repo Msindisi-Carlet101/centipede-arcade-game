@@ -5,6 +5,7 @@
 #include "Bounds.h"
 #include "LaserShot.h"
 #include "Mushroom.h"
+#include "Score.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -424,4 +425,38 @@ TEST_CASE("A mushroom is destroyed on its fourth laser hit")
     CHECK(Overlaps(final_shot.GetBounds(), mushroom.GetBounds()));
     CHECK(mushroom.RegisterHit());
     CHECK(mushroom.IsDestroyed());
+}
+
+TEST_CASE("A segment hit supplies a position for a new mushroom and earns points")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Score score;
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit({61, 21, 4, 4});
+    REQUIRE(outcome.hit);
+
+    Mushroom mushroom(outcome.hit_x, outcome.hit_y, 10);
+    score.Add(10);
+
+    CHECK(mushroom.GetX() == 60);
+    CHECK(mushroom.GetY() == 20);
+    CHECK(score.GetTotal() == 10);
+}
+
+TEST_CASE("Destroying a mushroom awards points only on the fourth hit")
+{
+    Mushroom mushroom(70, 20, 10);
+    Score score;
+
+    for (int hit = 0; hit < 4; ++hit)
+    {
+        if (mushroom.RegisterHit())
+        {
+            score.Add(50);
+        }
+    }
+
+    CHECK(mushroom.IsDestroyed());
+    CHECK(score.GetTotal() == 50);
 }

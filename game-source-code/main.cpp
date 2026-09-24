@@ -7,6 +7,7 @@
 #include <fstream>
 #include <string>
 #include "Mushroom.h"
+#include "Score.h"
 
 using namespace raylib;
 
@@ -78,7 +79,9 @@ void DrawCentipedes(const std::vector<Centipede> &centipedes)
 }
 
 void HandleShotCentipedeHits(std::vector<LaserShot> &shots,
-                             std::vector<Centipede> &centipedes)
+                             std::vector<Centipede> &centipedes,
+                             std::vector<Mushroom> &mushrooms,
+                             float mushroom_size, Score &score)
 {
   std::vector<Centipede> new_centipedes;
 
@@ -100,6 +103,8 @@ void HandleShotCentipedeHits(std::vector<LaserShot> &shots,
       if (outcome.hit)
       {
         shot.Deactivate();
+        score.Add(10);
+        mushrooms.emplace_back(outcome.hit_x, outcome.hit_y, mushroom_size);
         if (outcome.new_centipede.has_value())
         {
           new_centipedes.push_back(*outcome.new_centipede);
@@ -154,7 +159,8 @@ void DrawMushrooms(const std::vector<Mushroom> &mushrooms)
 }
 
 void HandleShotMushroomHits(std::vector<LaserShot> &shots,
-                            std::vector<Mushroom> &mushrooms)
+                            std::vector<Mushroom> &mushrooms,
+                            Score &score)
 {
   for (LaserShot &shot : shots)
   {
@@ -170,8 +176,10 @@ void HandleShotMushroomHits(std::vector<LaserShot> &shots,
       {
         continue;
       }
-
-      mushroom.RegisterHit();
+       if (mushroom.RegisterHit())
+      {
+        score.Add(50);
+      }
       shot.Deactivate();
       break;
     }
@@ -182,6 +190,12 @@ void HandleShotMushroomHits(std::vector<LaserShot> &shots,
                      [](const Mushroom &mushroom)
                      { return mushroom.IsDestroyed(); }),
       mushrooms.end());
+}
+
+void DrawScore(const Score &score)
+{
+  Text score_text{"SCORE: " + std::to_string(score.GetTotal()), 24};
+  score_text.Draw(raylib::Vector2{20, 10});
 }
 
 int main()
@@ -208,6 +222,7 @@ int main()
   SpawnInitialCentipede(centipedes, segment_size, screen_width);
   std::vector<Mushroom> mushrooms =
       LoadMushroomsFromFile("resources/mushrooms.txt", segment_size);
+  Score score;
 
   GameState state = GameState::kStartScreen;
 
@@ -269,14 +284,16 @@ int main()
         }
         UpdateCentipedes(centipedes, screen_width,
                          GetMushroomBounds(mushrooms));
-        HandleShotCentipedeHits(shots, centipedes);
-        HandleShotMushroomHits(shots, mushrooms);
+        HandleShotCentipedeHits(shots, centipedes, mushrooms,
+                                segment_size, score);
+        HandleShotMushroomHits(shots, mushrooms, score);
         RemoveInactiveShots(shots);
       }
 
       DrawMushrooms(mushrooms);
       DrawCentipedes(centipedes);
       DrawShots(shots);
+      DrawScore(score);
       blaster.Draw();
       break;
     }
@@ -289,6 +306,7 @@ int main()
       DrawMushrooms(mushrooms);
       DrawCentipedes(centipedes);
       DrawShots(shots);
+      DrawScore(score);
 
       Text paused_text{"PAUSED - Press P to resume", 36};
       paused_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), static_cast<float>(screen_height / 2 - 20)});
