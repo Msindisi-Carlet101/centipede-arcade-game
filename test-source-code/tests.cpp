@@ -6,6 +6,7 @@
 #include "LaserShot.h"
 #include "Mushroom.h"
 #include "Score.h"
+#include "Spider.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -459,4 +460,32 @@ TEST_CASE("Destroying a mushroom awards points only on the fourth hit")
 
     CHECK(mushroom.IsDestroyed());
     CHECK(score.GetTotal() == 50);
+}
+
+TEST_CASE("Spider moves in both directions within its play area")
+{
+    Spider spider(10, 20, 30, 3);
+    Bounds area{0, 0, 100, 100};
+
+    spider.Move(1, -1, area);
+
+    CHECK(spider.GetX() == 13);
+    CHECK(spider.GetY() == 17);
+    CHECK(spider.GetBounds().width == 30);
+}
+
+TEST_CASE("Spider stays inside its play area and stops when inactive")
+{
+    Spider spider(69, 1, 30, 3);
+    Bounds area{0, 0, 100, 100};
+
+    spider.Move(1, -1, area);
+    CHECK(spider.GetX() == 70);
+    CHECK(spider.GetY() == 0);
+
+    spider.Deactivate();
+    spider.Move(-1, 1, area);
+    CHECK_FALSE(spider.IsActive());
+    CHECK(spider.GetX() == 70);
+    CHECK(spider.GetY() == 0);
 }
