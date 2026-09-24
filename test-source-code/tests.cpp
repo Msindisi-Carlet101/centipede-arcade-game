@@ -1,6 +1,8 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 #include "Blaster.h"
+#include "Centipede.h"
+#include "Bounds.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -81,4 +83,228 @@ TEST_CASE("Reset restores the blaster to its starting position after it has move
     // Assert
     CHECK(blaster.GetX() == 200);
     CHECK(blaster.GetY() == 700);
+}
+
+TEST_CASE("Centipede places segments behind its head")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    CHECK(centipede.GetSegmentCount() == 3);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentX(1) == 50);
+    CHECK(centipede.GetSegmentX(2) == 40);
+    CHECK(centipede.GetSegmentY(0) == 20);
+}
+
+TEST_CASE("Centipede moves sideways")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    centipede.Update(100);
+
+    CHECK(centipede.GetSegmentX(0) == 62);
+    CHECK(centipede.GetSegmentX(1) == 52);
+}
+
+TEST_CASE("Centipede drops and reverses at the right edge")
+{
+    Centipede centipede(90, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    centipede.Update(100);
+    CHECK(centipede.GetSegmentX(0) == 90);
+    CHECK(centipede.GetSegmentY(0) == 30);
+
+    centipede.Update(100);
+    CHECK(centipede.GetSegmentX(0) == 88);
+}
+
+TEST_CASE("A shot removes the first segment it overlaps")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{41, 22, 4, 4}; // overlaps the tail at x = 40
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentX(1) == 50);
+    CHECK_FALSE(centipede.IsEliminated());
+}
+
+TEST_CASE("A missed shot leaves every segment unchanged")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{80, 20, 5, 5};
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK_FALSE(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentX(1) == 50);
+}
+
+TEST_CASE("Removing the final segment eliminates the centipede")
+{
+    Centipede centipede(60, 20, 1, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{60, 20, 10, 10};
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 0);
+    CHECK(centipede.IsEliminated());
+    centipede.Update(100);
+    CHECK(centipede.IsEliminated());
+}
+
+TEST_CASE("A head hit removes the head without splitting")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{61, 22, 4, 4};
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK_FALSE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 50);
+}
+
+TEST_CASE("An interior hit splits the front and rear")
+{
+    Centipede centipede(60, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{41, 22, 4, 4}; // overlaps segment 2 at x = 40
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+
+    CHECK(outcome.hit);
+    CHECK(outcome.hit_x == 40);
+    CHECK(outcome.hit_y == 20);
+    REQUIRE(outcome.new_centipede.has_value());
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(outcome.new_centipede->GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(1) == 50);
+    CHECK(outcome.new_centipede->GetSegmentX(0) == 30);
+}
+
+TEST_CASE("Centipede reaches a row when its head bottom reaches it")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    CHECK_FALSE(centipede.HasReachedRow(31));
+    CHECK(centipede.HasReachedRow(30));
+}
+
+TEST_CASE("An eliminated centipede has not reached a row")
+{
+    Centipede centipede(60, 20, 1, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{60, 20, 10, 10};
+    centipede.RemoveSegmentIfHit(shot);
+
+    CHECK_FALSE(centipede.HasReachedRow(30));
+}
+
+TEST_CASE("Centipede drops and reverses before an obstacle")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> obstacles{{70, 20, 10, 10}};
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentY(0) == 30);
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 58);
+}
+
+TEST_CASE("A distant obstacle does not stop the centipede")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> obstacles{{90, 20, 10, 10}};
+
+    centipede.Update(100, obstacles);
+
+    CHECK(centipede.GetSegmentX(0) == 62);
+    CHECK(centipede.GetSegmentY(0) == 20);
+}
+
+TEST_CASE("Body follows the head's edge turn after a delay")
+{
+    Centipede centipede(90, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    centipede.Update(100);
+    CHECK(centipede.GetSegmentY(0) == 30);
+    CHECK(centipede.GetSegmentY(1) == 20);
+
+    for (int frame = 0; frame < 5; ++frame)
+    {
+        centipede.Update(100);
+    }
+
+    CHECK(centipede.GetSegmentY(1) == 30);
+}
+
+TEST_CASE("Both sections keep moving after an interior split")
+{
+    Centipede centipede(60, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{41, 22, 4, 4}; // remove segment 2
+
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+    REQUIRE(outcome.new_centipede.has_value());
+
+    Centipede &rear = *outcome.new_centipede;
+    centipede.Update(100);
+    rear.Update(100);
+
+    CHECK(centipede.GetSegmentCount() == 2);
+    CHECK(rear.GetSegmentCount() == 2);
+    CHECK(centipede.GetSegmentX(0) == 62);
+    CHECK(rear.GetSegmentX(0) == 32);
+}
+
+TEST_CASE("Rear section keeps its bend after a split")
+{
+    Centipede centipede(90, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    for (int frame = 0; frame < 11; ++frame)
+    {
+        centipede.Update(100);
+    }
+
+    Bounds shot{81, 31, 4, 4}; // hits segment 1 at (80, 30)
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+    REQUIRE(outcome.hit);
+    REQUIRE(outcome.new_centipede.has_value());
+
+    Centipede &rear = *outcome.new_centipede;
+    CHECK(rear.GetSegmentCount() == 3);
+    CHECK(rear.GetSegmentY(0) == 30);
+    CHECK(rear.GetSegmentY(1) == 20);
+
+    for (int frame = 0; frame < 5; ++frame)
+    {
+        rear.Update(100);
+    }
+
+    CHECK(rear.GetSegmentY(1) == 30);
 }
