@@ -1,0 +1,75 @@
+#include "Centipede.h"
+#include <raylib-cpp.hpp>
+
+Centipede::Centipede(float head_x, float head_y, int segment_count,
+                     float segment_size, int speed, float row_height,
+                     Direction initial_direction)
+    : direction_(initial_direction), speed_(speed),
+      segment_size_(segment_size), row_height_(row_height)
+{
+    int count = (segment_count > 0) ? segment_count : 1;
+    float offset = (direction_ == Direction::kRight)
+                       ? -segment_size_ : segment_size_;
+
+    for (int i = 0; i < count; ++i)
+    {
+        segments_.push_back({head_x + i * offset, head_y});
+    }
+}
+
+void Centipede::Update(int playfield_width)
+{
+    float step = (direction_ == Direction::kRight) ? speed_ : -speed_;
+    float next_x = segments_[0].x + step;
+
+    if (next_x < 0 || next_x + segment_size_ > playfield_width)
+    {
+        for (Segment &segment : segments_)
+        {
+            segment.y += row_height_;
+        }
+        direction_ = (direction_ == Direction::kRight)
+                         ? Direction::kLeft : Direction::kRight;
+    }
+    else
+    {
+        for (Segment &segment : segments_)
+        {
+            segment.x += step;
+        }
+    }
+}
+
+void Centipede::Draw() const
+{
+    for (std::size_t i = 0; i < segments_.size(); ++i)
+    {
+        raylib::Color color = (i == 0)
+                                 ? raylib::Color::Red()
+                                 : raylib::Color::Green();
+        raylib::Rectangle rectangle{
+            segments_[i].x, segments_[i].y,
+            segment_size_, segment_size_};
+        rectangle.Draw(color);
+    }
+}
+
+int Centipede::GetSegmentCount() const
+{
+    return static_cast<int>(segments_.size());
+}
+
+float Centipede::GetSegmentX(int index) const
+{
+    return segments_[index].x;
+}
+
+float Centipede::GetSegmentY(int index) const
+{
+    return segments_[index].y;
+}
+
+float Centipede::GetSegmentSize() const
+{
+    return segment_size_;
+}

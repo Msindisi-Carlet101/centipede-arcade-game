@@ -1,6 +1,7 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
 #include "Blaster.h"
+#include "Centipede.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -81,4 +82,40 @@ TEST_CASE("Reset restores the blaster to its starting position after it has move
     // Assert
     CHECK(blaster.GetX() == 200);
     CHECK(blaster.GetY() == 700);
+}
+
+TEST_CASE("Centipede places segments behind its head")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    CHECK(centipede.GetSegmentCount() == 3);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentX(1) == 50);
+    CHECK(centipede.GetSegmentX(2) == 40);
+    CHECK(centipede.GetSegmentY(0) == 20);
+}
+
+TEST_CASE("Centipede moves sideways")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    centipede.Update(100);
+
+    CHECK(centipede.GetSegmentX(0) == 62);
+    CHECK(centipede.GetSegmentX(1) == 52);
+}
+
+TEST_CASE("Centipede drops and reverses at the right edge")
+{
+    Centipede centipede(90, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    centipede.Update(100);
+    CHECK(centipede.GetSegmentX(0) == 90);
+    CHECK(centipede.GetSegmentY(0) == 30);
+
+    centipede.Update(100);
+    CHECK(centipede.GetSegmentX(0) == 88);
 }
