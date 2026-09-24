@@ -95,6 +95,8 @@ HitOutcome Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
 
         HitOutcome outcome;
         outcome.hit = true;
+        outcome.hit_x = segments_[i].x;
+        outcome.hit_y = segments_[i].y;
 
         if (i > 0 && i + 1 < segments_.size())
         {
@@ -123,4 +125,14 @@ HitOutcome Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
 bool Centipede::IsEliminated() const
 {
     return segments_.empty();
+}
+
+bool Centipede::HasReachedRow(float row_y) const
+{
+    if (IsEliminated())
+    {
+        return false;
+    }
+
+    return segments_[0].y + segment_size_ >= row_y;
 }

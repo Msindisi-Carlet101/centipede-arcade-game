@@ -25,6 +25,7 @@ public:
     float GetSegmentSize() const;
     HitOutcome RemoveSegmentIfHit(const Bounds &shot_bounds);
     bool IsEliminated() const;
+    bool HasReachedRow(float row_y) const;
 
 private:
     struct Segment
@@ -43,6 +44,8 @@ private:
 struct HitOutcome
 {
     bool hit = false;
+    float hit_x = 0;
+    float hit_y = 0;
     std::optional<Centipede> new_centipede;
 };
 

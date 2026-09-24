@@ -191,9 +191,30 @@ TEST_CASE("An interior hit splits the front and rear")
     HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
 
     CHECK(outcome.hit);
+    CHECK(outcome.hit_x == 40);
+    CHECK(outcome.hit_y == 20);
     REQUIRE(outcome.new_centipede.has_value());
     CHECK(centipede.GetSegmentCount() == 2);
     CHECK(outcome.new_centipede->GetSegmentCount() == 2);
     CHECK(centipede.GetSegmentX(1) == 50);
     CHECK(outcome.new_centipede->GetSegmentX(0) == 30);
+}
+
+TEST_CASE("Centipede reaches a row when its head bottom reaches it")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    CHECK_FALSE(centipede.HasReachedRow(31));
+    CHECK(centipede.HasReachedRow(30));
+}
+
+TEST_CASE("An eliminated centipede has not reached a row")
+{
+    Centipede centipede(60, 20, 1, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    Bounds shot{60, 20, 10, 10};
+    centipede.RemoveSegmentIfHit(shot);
+
+    CHECK_FALSE(centipede.HasReachedRow(30));
 }
