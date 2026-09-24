@@ -1,5 +1,9 @@
 #include <raylib-cpp.hpp>
 #include "Blaster.h"
+#include <vector>
+#include <algorithm>
+#include "LaserShot.h"
+
 using namespace raylib;
 
 /** @brief The overall state of the game, owned and switched on by main(). */
@@ -9,6 +13,38 @@ enum class GameState
   kPlaying,     /**< Gameplay is active; the blaster responds to input. */
   kPaused       /**< Gameplay is frozen; the blaster does not update. */
 };
+
+void FireShotIfRequested(std::vector<LaserShot> &shots,
+                         const Blaster &blaster)
+{
+  if (!IsKeyPressed(KEY_SPACE))
+  {
+    return;
+  }
+
+  const float shot_width = 4;
+  const float shot_height = 14;
+  float x = blaster.GetX() + blaster.GetWidth() / 2 - shot_width / 2;
+  float y = blaster.GetY() - shot_height;
+  shots.emplace_back(x, y, shot_width, shot_height, 10);
+}
+
+void DrawShots(const std::vector<LaserShot> &shots)
+{
+  for (const LaserShot &shot : shots)
+  {
+    shot.Draw();
+  }
+}
+
+void RemoveInactiveShots(std::vector<LaserShot> &shots)
+{
+  shots.erase(
+      std::remove_if(shots.begin(), shots.end(),
+                     [](const LaserShot &shot)
+                     { return !shot.IsActive(); }),
+      shots.end());
+}
 
 int main()
 {
@@ -26,6 +62,8 @@ int main()
       blaster_width,
       blaster_height,
       6);
+
+  std::vector<LaserShot> shots;
 
   GameState state = GameState::kStartScreen;
 
@@ -49,6 +87,9 @@ int main()
 
       Text reset_text{"R - Reset the blaster to its starting position", 24};
       reset_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 360});
+
+      Text fire_text{"SPACE - Fire", 24};
+      fire_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 400});
 
       Text start_text{"Press ENTER to start", 30};
       start_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 160), 450});
@@ -74,6 +115,18 @@ int main()
       {
         blaster.Update(window);
       }
+
+      if (state == GameState::kPlaying)
+      {
+        FireShotIfRequested(shots, blaster);
+        for (LaserShot &shot : shots)
+        {
+          shot.Update();
+        }
+        RemoveInactiveShots(shots);
+      }
+
+      DrawShots(shots);
       blaster.Draw();
       break;
     }
@@ -83,6 +136,7 @@ int main()
       // The blaster is drawn but never updated here, so movement genuinely
       // stops rather than merely being hidden behind the paused message.
       blaster.Draw();
+      DrawShots(shots);
 
       Text paused_text{"PAUSED - Press P to resume", 36};
       paused_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), static_cast<float>(screen_height / 2 - 20)});

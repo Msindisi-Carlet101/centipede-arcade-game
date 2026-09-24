@@ -3,6 +3,7 @@
 #include "Blaster.h"
 #include "Centipede.h"
 #include "Bounds.h"
+#include "LaserShot.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -307,4 +308,34 @@ TEST_CASE("Rear section keeps its bend after a split")
     }
 
     CHECK(rear.GetSegmentY(1) == 30);
+}
+
+TEST_CASE("LaserShot moves upward while active")
+{
+    LaserShot shot(100, 500, 4, 14, 10);
+
+    shot.Update();
+
+    CHECK(shot.GetX() == 100);
+    CHECK(shot.GetY() == 490);
+    CHECK(shot.IsActive());
+}
+
+TEST_CASE("LaserShot becomes inactive after leaving the top of the screen")
+{
+    LaserShot shot(100, 2, 4, 14, 20);
+
+    shot.Update();
+
+    CHECK_FALSE(shot.IsActive());
+}
+
+TEST_CASE("An inactive LaserShot does not move")
+{
+    LaserShot shot(100, 500, 4, 14, 10);
+    shot.Deactivate();
+
+    shot.Update();
+
+    CHECK(shot.GetY() == 500);
 }
