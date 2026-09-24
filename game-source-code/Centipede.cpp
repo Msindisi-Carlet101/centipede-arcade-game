@@ -17,7 +17,8 @@ Centipede::Centipede(float head_x, float head_y, int segment_count,
     }
 }
 
-void Centipede::Update(int playfield_width)
+void Centipede::Update(int playfield_width,
+                       const std::vector<Bounds> &obstacles)
 {
     if (IsEliminated())
     {
@@ -26,8 +27,21 @@ void Centipede::Update(int playfield_width)
 
     float step = (direction_ == Direction::kRight) ? speed_ : -speed_;
     float next_x = segments_[0].x + step;
+    Bounds next_head{next_x, segments_[0].y,
+                     segment_size_, segment_size_};
 
-    if (next_x < 0 || next_x + segment_size_ > playfield_width)
+    bool hit_obstacle = false;
+    for (const Bounds &obstacle : obstacles)
+    {
+        if (Overlaps(next_head, obstacle))
+        {
+            hit_obstacle = true;
+            break;
+        }
+    }
+
+    if (next_x < 0 || next_x + segment_size_ > playfield_width ||
+        hit_obstacle)
     {
         for (Segment &segment : segments_)
         {

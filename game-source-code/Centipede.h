@@ -16,7 +16,8 @@ public:
               float segment_size, int speed, float row_height,
               Direction initial_direction);
 
-    void Update(int playfield_width);
+    void Update(int playfield_width,
+                const std::vector<Bounds> &obstacles = {});
     void Draw() const;
 
     int GetSegmentCount() const;

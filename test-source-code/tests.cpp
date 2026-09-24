@@ -218,3 +218,29 @@ TEST_CASE("An eliminated centipede has not reached a row")
 
     CHECK_FALSE(centipede.HasReachedRow(30));
 }
+
+TEST_CASE("Centipede drops and reverses before an obstacle")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> obstacles{{70, 20, 10, 10}};
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentY(0) == 30);
+
+    centipede.Update(100, obstacles);
+    CHECK(centipede.GetSegmentX(0) == 58);
+}
+
+TEST_CASE("A distant obstacle does not stop the centipede")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> obstacles{{90, 20, 10, 10}};
+
+    centipede.Update(100, obstacles);
+
+    CHECK(centipede.GetSegmentX(0) == 62);
+    CHECK(centipede.GetSegmentY(0) == 20);
+}
