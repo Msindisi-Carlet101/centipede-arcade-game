@@ -280,3 +280,31 @@ TEST_CASE("Both sections keep moving after an interior split")
     CHECK(centipede.GetSegmentX(0) == 62);
     CHECK(rear.GetSegmentX(0) == 32);
 }
+
+TEST_CASE("Rear section keeps its bend after a split")
+{
+    Centipede centipede(90, 20, 5, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    for (int frame = 0; frame < 11; ++frame)
+    {
+        centipede.Update(100);
+    }
+
+    Bounds shot{81, 31, 4, 4}; // hits segment 1 at (80, 30)
+    HitOutcome outcome = centipede.RemoveSegmentIfHit(shot);
+    REQUIRE(outcome.hit);
+    REQUIRE(outcome.new_centipede.has_value());
+
+    Centipede &rear = *outcome.new_centipede;
+    CHECK(rear.GetSegmentCount() == 3);
+    CHECK(rear.GetSegmentY(0) == 30);
+    CHECK(rear.GetSegmentY(1) == 20);
+
+    for (int frame = 0; frame < 5; ++frame)
+    {
+        rear.Update(100);
+    }
+
+    CHECK(rear.GetSegmentY(1) == 30);
+}
