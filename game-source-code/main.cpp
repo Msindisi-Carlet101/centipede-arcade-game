@@ -11,6 +11,7 @@
 #include <optional>
 #include "Spider.h"
 #include "Lives.h"
+#include "Scorpion.h"
 
 using namespace raylib;
 
@@ -297,6 +298,61 @@ void DrawSpider(const std::optional<Spider> &spider)
   }
 }
 
+void DrawScorpion(const std::optional<Scorpion> &scorpion)
+{
+  if (scorpion)
+  {
+    scorpion->Draw();
+  }
+}
+
+void MaybeSpawnScorpion(std::optional<Scorpion> &scorpion,
+                        int &spawn_timer,
+                        const Bounds &blaster_area,
+                        int screen_width)
+{
+  if (scorpion && scorpion->IsActive())
+  {
+    return;
+  }
+
+  if (--spawn_timer > 0)
+  {
+    return;
+  }
+
+  const float size = 24.0f;
+  const int direction = GetRandomValue(0, 1) == 0 ? 1 : -1;
+  const float x = direction > 0 ? -size :
+                  static_cast<float>(screen_width);
+  const float y = static_cast<float>(
+      GetRandomValue(40, static_cast<int>(blaster_area.y - size)));
+
+  scorpion.emplace(x, y, size, 3, direction);
+  spawn_timer = GetRandomValue(480, 720);
+}
+
+void UpdateScorpion(std::optional<Scorpion> &scorpion,
+                    int screen_width,
+                    std::vector<Mushroom> &mushrooms)
+{
+  if (!scorpion || !scorpion->IsActive())
+  {
+    return;
+  }
+
+  scorpion->Update(screen_width);
+
+  for (Mushroom &mushroom : mushrooms)
+  {
+    if (scorpion->IsActive() &&
+        Overlaps(scorpion->GetBounds(), mushroom.GetBounds()))
+    {
+      mushroom.Poison();
+    }
+  }
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -334,6 +390,9 @@ int main()
   int spider_direction_timer = 0;
   int spider_horizontal_direction = 0;
   int spider_vertical_direction = 0;
+
+  std::optional<Scorpion> scorpion;
+  int scorpion_spawn_timer = GetRandomValue(360, 600);
 
   GameState state = GameState::kStartScreen;
 
@@ -394,13 +453,11 @@ int main()
           shot.Update();
         }
 
-        MaybeSpawnSpider(spider, spider_spawn_timer,
-                         spider_area, spider_size, 3);
-        UpdateSpider(spider, spider_horizontal_direction,
-                     spider_vertical_direction, spider_direction_timer,
-                     spider_area);
-        UpdateCentipedes(centipedes, screen_width,
-                         GetMushroomBounds(mushrooms));
+        MaybeSpawnSpider(spider, spider_spawn_timer,spider_area, spider_size, 3);
+        UpdateSpider(spider, spider_horizontal_direction, spider_vertical_direction, spider_direction_timer,spider_area);
+        MaybeSpawnScorpion(scorpion, scorpion_spawn_timer,spider_area, screen_width);
+        UpdateScorpion(scorpion, screen_width, mushrooms);
+        UpdateCentipedes(centipedes, screen_width, GetMushroomBounds(mushrooms));
 
         bool centipede_reached_blaster = std::any_of(
             centipedes.begin(), centipedes.end(),
@@ -443,6 +500,7 @@ int main()
 
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
+      DrawScorpion(scorpion);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
@@ -458,6 +516,7 @@ int main()
       blaster.Draw();
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
+      DrawScorpion(scorpion);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
@@ -484,6 +543,7 @@ int main()
     {
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
+      DrawScorpion(scorpion);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       blaster.Draw();
@@ -506,6 +566,8 @@ int main()
         blaster.Reset();
         shots.clear();
         spider.reset();
+        scorpion.reset();
+        scorpion_spawn_timer = GetRandomValue(360, 600);
         spider_spawn_timer = GetRandomValue(120, 240);
         spider_direction_timer = 0;
         spider_horizontal_direction = 0;
