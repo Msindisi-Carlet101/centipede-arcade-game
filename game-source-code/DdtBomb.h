@@ -15,6 +15,7 @@ public:
 
     bool ExplodeIfHit(const Bounds &shot_bounds);
     void Update();
+    void Draw() const;
 
     bool IsWithinBlast(const Bounds &bounds) const;
     bool IsActive() const;

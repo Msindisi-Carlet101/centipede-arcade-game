@@ -6,6 +6,7 @@
 #include "DdtBomb.h"
 
 #include <algorithm>
+#include <raylib-cpp.hpp>
 
 DdtBomb::DdtBomb(float x, float y, float size, float blast_radius)
     : x_(x), y_(y), size_(size), blast_radius_(blast_radius), active_(true)
@@ -29,6 +30,30 @@ void DdtBomb::Update()
     if (explosion_frames_ > 0)
     {
         --explosion_frames_;
+    }
+}
+
+void DdtBomb::Draw() const
+{
+    const int centre_x = static_cast<int>(x_ + size_ / 2.0f);
+    const int centre_y = static_cast<int>(y_ + size_ / 2.0f);
+
+    if (active_)
+    {
+        DrawCircle(centre_x, centre_y, size_ * 0.7f,
+                   raylib::Color{255, 178, 35, 55});
+        DrawCircle(centre_x, centre_y, size_ / 2.0f,
+                   raylib::Color::Gold());
+        DrawCircle(centre_x, centre_y, size_ * 0.28f,
+                   raylib::Color{255, 236, 115, 255});
+    }
+    else if (explosion_frames_ > 0)
+    {
+        const float progress =
+            1.0f - static_cast<float>(explosion_frames_) /
+                       kExplosionDuration;
+        DrawCircleLines(centre_x, centre_y, blast_radius_ * progress,
+                        raylib::Color::Orange());
     }
 }
 
