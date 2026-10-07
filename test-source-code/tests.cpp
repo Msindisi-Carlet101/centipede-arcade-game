@@ -238,6 +238,27 @@ TEST_CASE("Centipede drops and reverses before an obstacle")
     CHECK(centipede.GetSegmentX(0) == 58);
 }
 
+TEST_CASE("A Centipede dives after meeting a poisonous mushroom")
+{
+    Centipede centipede(60, 20, 2, 10, 2, 10,
+                        Centipede::Direction::kRight);
+    std::vector<Bounds> poisonous_mushrooms{{70, 20, 10, 10}};
+
+    centipede.UpdateWithPoison(100, 60, {}, poisonous_mushrooms);
+
+    CHECK(centipede.IsDiving());
+    CHECK(centipede.GetSegmentX(0) == 60);
+    CHECK(centipede.GetSegmentY(0) == 22);
+
+    for (int update = 0; update < 25 && centipede.IsDiving(); ++update)
+    {
+        centipede.UpdateWithPoison(100, 60, {}, poisonous_mushrooms);
+    }
+
+    CHECK_FALSE(centipede.IsDiving());
+    CHECK(centipede.GetSegmentY(0) == 60);
+}
+
 TEST_CASE("A distant obstacle does not stop the centipede")
 {
     Centipede centipede(60, 20, 2, 10, 2, 10,

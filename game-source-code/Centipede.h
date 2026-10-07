@@ -19,6 +19,9 @@ public:
 
     void Update(int playfield_width,
                 const std::vector<Bounds> &obstacles = {});
+    void UpdateWithPoison(int playfield_width, float dive_target_y,
+                          const std::vector<Bounds> &obstacles,
+                          const std::vector<Bounds> &poisonous_mushrooms);
     void Draw() const;
 
     int GetSegmentCount() const;
@@ -28,6 +31,7 @@ public:
     HitOutcome RemoveSegmentIfHit(const Bounds &shot_bounds);
     bool IsEliminated() const;
     bool HasReachedRow(float row_y) const;
+    bool IsDiving() const;
 
 private:
     struct Segment
@@ -41,6 +45,7 @@ private:
 
     std::vector<Segment> segments_;
     Direction direction_;
+    bool diving_ = false;
     int speed_;
     float segment_size_;
     float row_height_;

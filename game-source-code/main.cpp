@@ -67,12 +67,15 @@ void SpawnInitialCentipede(std::vector<Centipede> &centipedes,
       Centipede::Direction::kRight);
 }
 
-void UpdateCentipedes(std::vector<Centipede> &centipedes, int screen_width,
-                      const std::vector<Bounds> &obstacles)
+void UpdateCentipedes(
+    std::vector<Centipede> &centipedes, int screen_width,
+    float dive_target_y, const std::vector<Bounds> &obstacles,
+    const std::vector<Bounds> &poisonous_mushrooms)
 {
   for (Centipede &centipede : centipedes)
   {
-    centipede.Update(screen_width, obstacles);
+    centipede.UpdateWithPoison(screen_width, dive_target_y, obstacles,
+                               poisonous_mushrooms);
   }
 }
 
@@ -153,6 +156,22 @@ std::vector<Bounds> GetMushroomBounds(
   {
     bounds.push_back(mushroom.GetBounds());
   }
+  return bounds;
+}
+
+std::vector<Bounds> GetPoisonousMushroomBounds(
+    const std::vector<Mushroom> &mushrooms)
+{
+  std::vector<Bounds> bounds;
+
+  for (const Mushroom &mushroom : mushrooms)
+  {
+    if (mushroom.IsPoisonous())
+    {
+      bounds.push_back(mushroom.GetBounds());
+    }
+  }
+
   return bounds;
 }
 
@@ -457,7 +476,7 @@ int main()
         UpdateSpider(spider, spider_horizontal_direction, spider_vertical_direction, spider_direction_timer,spider_area);
         MaybeSpawnScorpion(scorpion, scorpion_spawn_timer,spider_area, screen_width);
         UpdateScorpion(scorpion, screen_width, mushrooms);
-        UpdateCentipedes(centipedes, screen_width, GetMushroomBounds(mushrooms));
+        UpdateCentipedes(centipedes, screen_width, spider_area.y,GetMushroomBounds(mushrooms),GetPoisonousMushroomBounds(mushrooms));
 
         bool centipede_reached_blaster = std::any_of(
             centipedes.begin(), centipedes.end(),

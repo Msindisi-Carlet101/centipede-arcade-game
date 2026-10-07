@@ -90,6 +90,46 @@ void Centipede::Update(int playfield_width,
     AdvanceTrail(positions_before_move);
 }
 
+void Centipede::UpdateWithPoison(
+    int playfield_width, float dive_target_y,
+    const std::vector<Bounds> &obstacles,
+    const std::vector<Bounds> &poisonous_mushrooms)
+{
+    if (IsEliminated())
+    {
+        return;
+    }
+
+    std::vector<Segment> positions_before_move = segments_;
+
+    if (diving_)
+    {
+        segments_[0].y = std::min(segments_[0].y + speed_, dive_target_y);
+        diving_ = segments_[0].y < dive_target_y;
+        AdvanceTrail(positions_before_move);
+        return;
+    }
+
+    const float step =
+        direction_ == Direction::kRight ? speed_ : -speed_;
+    const Bounds next_head{segments_[0].x + step, segments_[0].y,
+                           segment_size_, segment_size_};
+
+    for (const Bounds &mushroom : poisonous_mushrooms)
+    {
+        if (Overlaps(next_head, mushroom))
+        {
+            segments_[0].y =
+                std::min(segments_[0].y + speed_, dive_target_y);
+            diving_ = segments_[0].y < dive_target_y;
+            AdvanceTrail(positions_before_move);
+            return;
+        }
+    }
+
+    Update(playfield_width, obstacles);
+}
+
 void Centipede::Draw() const
 {
     for (std::size_t i = 0; i < segments_.size(); ++i)
@@ -194,4 +234,9 @@ bool Centipede::HasReachedRow(float row_y) const
     }
 
     return segments_[0].y + segment_size_ >= row_y;
+}
+
+bool Centipede::IsDiving() const
+{
+    return diving_;
 }
