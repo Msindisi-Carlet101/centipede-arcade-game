@@ -8,6 +8,7 @@
 #include "Score.h"
 #include "Spider.h"
 #include "Scorpion.h"
+#include "DdtBomb.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -544,6 +545,41 @@ TEST_CASE("A Scorpion faces the direction in which it travels")
 
     CHECK_FALSE(right_moving.FacesLeft());
     CHECK(left_moving.FacesLeft());
+}
+
+TEST_CASE("A DDT bomb explodes only after an overlapping shot")
+{
+    DdtBomb bomb(40, 40, 20, 50);
+
+    CHECK_FALSE(bomb.ExplodeIfHit({0, 0, 10, 10}));
+    CHECK(bomb.IsActive());
+    CHECK(bomb.ExplodeIfHit({45, 45, 4, 4}));
+    CHECK_FALSE(bomb.IsActive());
+    CHECK(bomb.IsExploding());
+
+    for (int frame = 0; frame < 15; ++frame)
+    {
+        bomb.Update();
+    }
+
+    CHECK(bomb.IsFinished());
+}
+
+TEST_CASE("An exploded DDT bomb cannot be triggered twice")
+{
+    DdtBomb bomb(40, 40, 20, 50);
+    const Bounds shot{45, 45, 4, 4};
+
+    CHECK(bomb.ExplodeIfHit(shot));
+    CHECK_FALSE(bomb.ExplodeIfHit(shot));
+}
+
+TEST_CASE("A DDT bomb uses circular blast bounds")
+{
+    DdtBomb bomb(40, 40, 20, 30);
+
+    CHECK(bomb.IsWithinBlast({70, 45, 5, 5}));
+    CHECK_FALSE(bomb.IsWithinBlast({90, 45, 5, 5}));
 }
 
 TEST_CASE("A laser hit can deactivate a spider and award points")
