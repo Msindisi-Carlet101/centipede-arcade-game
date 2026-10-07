@@ -28,6 +28,8 @@ public:
     float GetSegmentX(int index) const;
     float GetSegmentY(int index) const;
     float GetSegmentSize() const;
+    bool Intersects(const Bounds &bounds) const;
+    void Eliminate();
     HitOutcome RemoveSegmentIfHit(const Bounds &shot_bounds);
     bool IsEliminated() const;
     bool HasReachedRow(float row_y) const;

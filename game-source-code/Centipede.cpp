@@ -164,6 +164,28 @@ float Centipede::GetSegmentSize() const
     return segment_size_;
 }
 
+bool Centipede::Intersects(const Bounds &bounds) const
+{
+    for (const Segment &segment : segments_)
+    {
+        const Bounds segment_bounds{
+            segment.x, segment.y, segment_size_, segment_size_};
+
+        if (Overlaps(segment_bounds, bounds))
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void Centipede::Eliminate()
+{
+    segments_.clear();
+    trail_queues_.clear();
+}
+
 HitOutcome Centipede::RemoveSegmentIfHit(const Bounds &shot_bounds)
 {
     for (std::size_t i = 0; i < segments_.size(); ++i)

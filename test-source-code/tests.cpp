@@ -127,6 +127,20 @@ TEST_CASE("Centipede drops and reverses at the right edge")
     CHECK(centipede.GetSegmentX(0) == 88);
 }
 
+TEST_CASE("A Centipede reports blast intersections and can be eliminated")
+{
+    Centipede centipede(60, 20, 3, 10, 2, 10,
+                        Centipede::Direction::kRight);
+
+    CHECK(centipede.Intersects({60, 20, 10, 10}));
+    CHECK_FALSE(centipede.Intersects({130, 20, 10, 10}));
+
+    centipede.Eliminate();
+
+    CHECK(centipede.IsEliminated());
+    CHECK(centipede.GetSegmentCount() == 0);
+}
+
 TEST_CASE("A shot removes the first segment it overlaps")
 {
     Centipede centipede(60, 20, 3, 10, 2, 10,
