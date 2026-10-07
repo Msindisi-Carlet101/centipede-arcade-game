@@ -48,10 +48,14 @@ public:
    */
   bool RegisterHit();
 
-  /** @brief Returns true once the mushroom has been hit four times. */
-  bool IsDestroyed() const;
-  void Poison();
-  bool IsPoisonous() const;
+/** @brief Returns true once the mushroom has been hit four times. */
+bool IsDestroyed() const;
+
+/** @brief Returns the current damage stage, from 0 (fresh) to 4 (destroyed). */
+int GetDamageLevel() const;
+
+void Poison();
+bool IsPoisonous() const;
 
 private:
   float x_;         /**< Horizontal position of the mushroom's top-left corner (pixels). */

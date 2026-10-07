@@ -507,6 +507,22 @@ TEST_CASE("A mushroom is destroyed on its fourth laser hit")
     CHECK(mushroom.IsDestroyed());
 }
 
+TEST_CASE("Mushroom damage level increases with each successful hit")
+{
+    Mushroom mushroom(70, 20, 10);
+
+    CHECK(mushroom.GetDamageLevel() == 0);
+
+    for (int expected_damage = 1; expected_damage <= 4; ++expected_damage)
+    {
+        mushroom.RegisterHit();
+        CHECK(mushroom.GetDamageLevel() == expected_damage);
+    }
+
+    CHECK_FALSE(mushroom.RegisterHit());
+    CHECK(mushroom.GetDamageLevel() == 4);
+}
+
 TEST_CASE("A segment hit supplies a position for a new mushroom and earns points")
 {
     Centipede centipede(60, 20, 2, 10, 2, 10,

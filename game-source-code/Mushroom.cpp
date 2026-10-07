@@ -25,9 +25,29 @@ void Mushroom::Draw() const
   float cap_center_x = x_ + radius;
   float cap_center_y = y_ + radius * 0.7f;
   DrawCircle(static_cast<int>(cap_center_x), static_cast<int>(cap_center_y),
-             radius, raylib::Color::Beige());
+           radius, raylib::Color::Beige());
 
-  raylib::Rectangle stem{x_ + size_ * 0.35f, y_ + size_ * 0.55f, size_ * 0.3f, size_ * 0.45f};
+// Each hit cuts another visible bite from the cap.
+if (GetDamageLevel() >= 1)
+{
+  DrawCircle(static_cast<int>(x_ + size_ * 0.82f),
+             static_cast<int>(y_ + size_ * 0.30f),
+             size_ * 0.16f, raylib::Color::Black());
+}
+if (GetDamageLevel() >= 2)
+{
+  DrawCircle(static_cast<int>(x_ + size_ * 0.24f),
+             static_cast<int>(y_ + size_ * 0.38f),
+             size_ * 0.14f, raylib::Color::Black());
+}
+if (GetDamageLevel() >= 3)
+{
+  DrawCircle(static_cast<int>(x_ + size_ * 0.52f),
+             static_cast<int>(y_ + size_ * 0.12f),
+             size_ * 0.13f, raylib::Color::Black());
+}
+
+raylib::Rectangle stem{x_ + size_ * 0.35f, y_ + size_ * 0.55f, size_ * 0.3f, size_ * 0.45f};
   stem.Draw(raylib::Color::Brown());
 }
 
@@ -59,6 +79,11 @@ bool Mushroom::RegisterHit()
 bool Mushroom::IsDestroyed() const
 {
   return hit_count_ >= 4;
+}
+
+int Mushroom::GetDamageLevel() const
+{
+  return hit_count_;
 }
 
 void Mushroom::Poison()
