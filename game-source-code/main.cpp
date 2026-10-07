@@ -70,12 +70,12 @@ void SpawnInitialCentipede(std::vector<Centipede> &centipedes,
 
 void UpdateCentipedes(
     std::vector<Centipede> &centipedes, int screen_width,
-    float dive_target_y, const std::vector<Bounds> &obstacles,
+    int screen_height, const std::vector<Bounds> &obstacles,
     const std::vector<Bounds> &poisonous_mushrooms)
 {
   for (Centipede &centipede : centipedes)
   {
-    centipede.UpdateWithPoison(screen_width, dive_target_y, obstacles,
+    centipede.UpdateWithPoison(screen_width, screen_height, obstacles,
                                poisonous_mushrooms);
   }
 }
@@ -601,8 +601,7 @@ int main()
         MaybeSpawnDdtBomb(ddt_bombs, ddt_bomb_spawn_timer,
                           spider_area, screen_width);
         UpdateDdtBombs(ddt_bombs);
-        UpdateCentipedes(centipedes, screen_width, spider_area.y,GetMushroomBounds(mushrooms),GetPoisonousMushroomBounds(mushrooms));
-
+        UpdateCentipedes( centipedes, screen_width, screen_height,GetMushroomBounds(mushrooms),GetPoisonousMushroomBounds(mushrooms));
         bool centipede_reached_blaster = std::any_of(
             centipedes.begin(), centipedes.end(),
             [&blaster](const Centipede &centipede)

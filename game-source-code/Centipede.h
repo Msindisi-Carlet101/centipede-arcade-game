@@ -19,7 +19,9 @@ public:
 
     void Update(int playfield_width,
                 const std::vector<Bounds> &obstacles = {});
-    void UpdateWithPoison(int playfield_width, float dive_target_y,
+    void Update(int playfield_width, int playfield_height,
+                const std::vector<Bounds> &obstacles = {});
+    void UpdateWithPoison(int playfield_width, int playfield_height,
                           const std::vector<Bounds> &obstacles,
                           const std::vector<Bounds> &poisonous_mushrooms);
     void Draw() const;

@@ -2,6 +2,7 @@
 #include <raylib-cpp.hpp>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 Centipede::Centipede(float head_x, float head_y, int segment_count,
                      float segment_size, int speed, float row_height,
@@ -54,6 +55,12 @@ void Centipede::AdvanceTrail(
 void Centipede::Update(int playfield_width,
                        const std::vector<Bounds> &obstacles)
 {
+    Update(playfield_width, std::numeric_limits<int>::max(), obstacles);
+}
+
+void Centipede::Update(int playfield_width, int playfield_height,
+                       const std::vector<Bounds> &obstacles)
+{
     if (IsEliminated())
     {
         return;
@@ -76,10 +83,14 @@ void Centipede::Update(int playfield_width,
         }
     }
 
+    const float bottom_y = std::max(
+        0.0f, static_cast<float>(playfield_height) - segment_size_);
+
     if (next_x < 0 || next_x + segment_size_ > playfield_width ||
         hit_obstacle)
     {
-        segments_[0].y += row_height_;
+        segments_[0].y =
+            std::min(segments_[0].y + row_height_, bottom_y);
         direction_ = (direction_ == Direction::kRight)
                          ? Direction::kLeft : Direction::kRight;
     }
@@ -87,11 +98,12 @@ void Centipede::Update(int playfield_width,
     {
         segments_[0].x += step;
     }
+
     AdvanceTrail(positions_before_move);
 }
 
 void Centipede::UpdateWithPoison(
-    int playfield_width, float dive_target_y,
+    int playfield_width, int playfield_height,
     const std::vector<Bounds> &obstacles,
     const std::vector<Bounds> &poisonous_mushrooms)
 {
@@ -99,6 +111,9 @@ void Centipede::UpdateWithPoison(
     {
         return;
     }
+
+    const float dive_target_y = std::max(
+        0.0f, static_cast<float>(playfield_height) - 160.0f);
 
     std::vector<Segment> positions_before_move = segments_;
 
@@ -127,7 +142,7 @@ void Centipede::UpdateWithPoison(
         }
     }
 
-    Update(playfield_width, obstacles);
+    Update(playfield_width, playfield_height, obstacles);
 }
 
 void Centipede::Draw() const
