@@ -31,6 +31,34 @@ void Blaster::Move(int direction, int playfield_width)
   LimitMovement(playfield_width);
 }
 
+void Blaster::Move(int horizontal_direction, int vertical_direction,
+                   const Bounds &play_area)
+{
+  x_ += horizontal_direction * speed_;
+  y_ += vertical_direction * speed_;
+  LimitMovement(play_area);
+}
+
+void Blaster::LimitMovement(const Bounds &play_area)
+{
+  if (x_ < play_area.x)
+  {
+    x_ = play_area.x;
+  }
+  if (x_ + width_ > play_area.x + play_area.width)
+  {
+    x_ = play_area.x + play_area.width - width_;
+  }
+  if (y_ < play_area.y)
+  {
+    y_ = play_area.y;
+  }
+  if (y_ + height_ > play_area.y + play_area.height)
+  {
+    y_ = play_area.y + play_area.height - height_;
+  }
+}
+
 void Blaster::Reset()
 {
   x_ = initial_x_;

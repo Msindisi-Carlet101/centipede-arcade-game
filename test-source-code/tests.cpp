@@ -91,6 +91,32 @@ TEST_CASE("Reset restores the blaster to its starting position after it has move
     CHECK(blaster.GetY() == 700);
 }
 
+TEST_CASE("Blaster moves in both directions inside its lower play area")
+{
+    Bounds play_area{0, 740, 1600, 160};
+    Blaster blaster(200, 800, 50, 25, 6);
+
+    blaster.Move(1, -1, play_area);
+
+    CHECK(blaster.GetX() == 206);
+    CHECK(blaster.GetY() == 794);
+}
+
+TEST_CASE("Blaster is clamped to every edge of its lower play area")
+{
+    Bounds play_area{0, 740, 1600, 160};
+    Blaster blaster(0, 740, 50, 25, 6);
+
+    blaster.Move(-1, -1, play_area);
+    CHECK(blaster.GetX() == 0);
+    CHECK(blaster.GetY() == 740);
+
+    Blaster bottom_right(1550, 875, 50, 25, 6);
+    bottom_right.Move(1, 1, play_area);
+    CHECK(bottom_right.GetX() == 1550);
+    CHECK(bottom_right.GetY() == 875);
+}
+
 TEST_CASE("Centipede places segments behind its head")
 {
     Centipede centipede(60, 20, 3, 10, 2, 10,

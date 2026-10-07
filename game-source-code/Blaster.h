@@ -1,6 +1,6 @@
 #ifndef BLASTER
 #define BLASTER
-
+#include "Bounds.h"
 #include <raylib-cpp.hpp>
 
 class Blaster
@@ -32,6 +32,12 @@ public:
    */
   void Move(int direction, int playfield_width);
 
+  /**
+   * @brief Moves in two dimensions and clamps the entire Blaster to a play area.
+   */
+  void Move(int horizontal_direction, int vertical_direction,
+            const Bounds &play_area);
+
   /** @brief Returns the blaster to the starting position it was constructed with. */
   void Reset();
 
@@ -53,6 +59,7 @@ private:
    * @param playfield_width Width of the playable area (pixels).
    */
   void LimitMovement(int playfield_width);
+  void LimitMovement(const Bounds &play_area);
 
   float x_;      /**< Horizontal position of the blaster's top-left corner (pixels). */
   float y_;      /**< Vertical position of the blaster's top-left corner (pixels). */
