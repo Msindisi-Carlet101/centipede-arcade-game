@@ -7,6 +7,7 @@
 #include "Mushroom.h"
 #include "Score.h"
 #include "Spider.h"
+#include "Scorpion.h"
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -497,6 +498,31 @@ TEST_CASE("Spider stays inside its play area and stops when inactive")
     CHECK_FALSE(spider.IsActive());
     CHECK(spider.GetX() == 70);
     CHECK(spider.GetY() == 0);
+}
+
+TEST_CASE("A Scorpion crosses horizontally and deactivates off screen")
+{
+    Scorpion scorpion(-10, 40, 10, 3, 1);
+
+    scorpion.Update(20);
+    CHECK(scorpion.IsActive());
+    CHECK(scorpion.GetBounds().x == -7);
+
+    for (int update = 0; update < 20; ++update)
+    {
+        scorpion.Update(20);
+    }
+
+    CHECK_FALSE(scorpion.IsActive());
+}
+
+TEST_CASE("A Scorpion faces the direction in which it travels")
+{
+    Scorpion right_moving(0, 20, 10, 2, 1);
+    Scorpion left_moving(90, 20, 10, 2, -1);
+
+    CHECK_FALSE(right_moving.FacesLeft());
+    CHECK(left_moving.FacesLeft());
 }
 
 TEST_CASE("A laser hit can deactivate a spider and award points")
