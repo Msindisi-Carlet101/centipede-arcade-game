@@ -583,7 +583,27 @@ int main()
       }
       else
       {
-        blaster.Update(window);
+      int horizontal_direction = 0;
+      int vertical_direction = 0;
+
+      if (IsKeyDown(KEY_LEFT))
+      {
+      horizontal_direction -= 1;
+      }
+      if (IsKeyDown(KEY_RIGHT))
+      {
+      horizontal_direction += 1;
+      }
+      if (IsKeyDown(KEY_UP))
+      {
+      vertical_direction -= 1;
+      }
+      if (IsKeyDown(KEY_DOWN))
+      {
+      vertical_direction += 1;
+      }
+
+      blaster.Move(horizontal_direction, vertical_direction, spider_area);
       }
 
       if (state == GameState::kPlaying)
@@ -602,46 +622,44 @@ int main()
                           spider_area, screen_width);
         UpdateDdtBombs(ddt_bombs);
         UpdateCentipedes( centipedes, screen_width, screen_height,GetMushroomBounds(mushrooms),GetPoisonousMushroomBounds(mushrooms));
-        bool centipede_reached_blaster = std::any_of(
-            centipedes.begin(), centipedes.end(),
-            [&blaster](const Centipede &centipede)
-            { return centipede.HasReachedRow(blaster.GetY()); });
+        Bounds blaster_bounds{blaster.GetX(), blaster.GetY(),
+                      blaster.GetWidth(), blaster.GetHeight()};
 
-        if (centipede_reached_blaster)
+        bool centipede_hit_blaster = std::any_of(
+        centipedes.begin(), centipedes.end(),
+        [&blaster_bounds](const Centipede &centipede)
         {
-          if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
-                                 spider, segment_size, screen_width))
-          {
-            state = GameState::kLost;
-          }
+        return centipede.Intersects(blaster_bounds);
+        });
+
+        bool spider_hit_blaster =
+        spider && spider->IsActive() &&
+        Overlaps(spider->GetBounds(), blaster_bounds);
+
+        if (centipede_hit_blaster || spider_hit_blaster)
+        {
+        if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
+                        spider, segment_size, screen_width))
+        {
+        state = GameState::kLost;
+        }
         }
         else
         {
-          HandleShotDdtBombHits(shots, ddt_bombs, centipedes, spider,
-                                scorpion, mushrooms);
-          HandleShotCentipedeHits(shots, centipedes, mushrooms,
-                                  segment_size, score);
-          HandleShotMushroomHits(shots, mushrooms, score);
-          HandleShotSpiderHits(shots, spider, score);
-          RemoveInactiveShots(shots);
+        HandleShotDdtBombHits(shots, ddt_bombs, centipedes, spider,
+                        scorpion, mushrooms);
+        HandleShotCentipedeHits(shots, centipedes, mushrooms,
+                          segment_size, score);
+        HandleShotMushroomHits(shots, mushrooms, score);
+        HandleShotSpiderHits(shots, spider, score);
+        RemoveInactiveShots(shots);
 
-          Bounds blaster_bounds{blaster.GetX(), blaster.GetY(),
-                                blaster.GetWidth(), blaster.GetHeight()};
-          if (spider && spider->IsActive() &&
-              Overlaps(spider->GetBounds(), blaster_bounds))
-          {
-            if (LoseLifeAndRespawn(lives, blaster, centipedes, shots,
-                                   spider, segment_size, screen_width))
-            {
-              state = GameState::kLost;
-            }
-          }
-          else if (centipedes.empty())
-          {
-            state = GameState::kWon;
-          }
+        if (centipedes.empty())
+        {
+        state = GameState::kWon;
         }
       }
+    }
 
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
@@ -737,4 +755,4 @@ int main()
   }
 
   return 0;
-}
+  }
