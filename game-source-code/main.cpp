@@ -13,6 +13,7 @@
 #include "Lives.h"
 #include "Scorpion.h"
 #include "DdtBomb.h"
+#include "GameRenderer.h"
 
 using namespace raylib;
 
@@ -39,14 +40,6 @@ void FireShotIfRequested(std::vector<LaserShot> &shots,
   float x = blaster.GetX() + blaster.GetWidth() / 2 - shot_width / 2;
   float y = blaster.GetY() - shot_height;
   shots.emplace_back(x, y, shot_width, shot_height, 10);
-}
-
-void DrawShots(const std::vector<LaserShot> &shots)
-{
-  for (const LaserShot &shot : shots)
-  {
-    shot.Draw();
-  }
 }
 
 void RemoveInactiveShots(std::vector<LaserShot> &shots)
@@ -77,14 +70,6 @@ void UpdateCentipedes(
   {
     centipede.UpdateWithPoison(screen_width, screen_height, obstacles,
                                poisonous_mushrooms);
-  }
-}
-
-void DrawCentipedes(const std::vector<Centipede> &centipedes)
-{
-  for (const Centipede &centipede : centipedes)
-  {
-    centipede.Draw();
   }
 }
 
@@ -176,14 +161,6 @@ std::vector<Bounds> GetPoisonousMushroomBounds(
   return bounds;
 }
 
-void DrawMushrooms(const std::vector<Mushroom> &mushrooms)
-{
-  for (const Mushroom &mushroom : mushrooms)
-  {
-    mushroom.Draw();
-  }
-}
-
 void HandleShotMushroomHits(std::vector<LaserShot> &shots,
                             std::vector<Mushroom> &mushrooms,
                             Score &score)
@@ -216,18 +193,6 @@ void HandleShotMushroomHits(std::vector<LaserShot> &shots,
                      [](const Mushroom &mushroom)
                      { return mushroom.IsDestroyed(); }),
       mushrooms.end());
-}
-
-void DrawScore(const Score &score)
-{
-  Text score_text{"SCORE: " + std::to_string(score.GetTotal()), 24};
-  score_text.Draw(raylib::Vector2{20, 10});
-}
-
-void DrawLives(const Lives &lives, int screen_width)
-{
-  Text lives_text{"LIVES: " + std::to_string(lives.GetRemaining()), 24};
-  lives_text.Draw(raylib::Vector2{static_cast<float>(screen_width - 160), 10});
 }
 
 bool LoseLifeAndRespawn(Lives &lives, Blaster &blaster,
@@ -307,22 +272,6 @@ void HandleShotSpiderHits(std::vector<LaserShot> &shots,
       score.Add(300);
       break;
     }
-  }
-}
-
-void DrawSpider(const std::optional<Spider> &spider)
-{
-  if (spider)
-  {
-    spider->Draw();
-  }
-}
-
-void DrawScorpion(const std::optional<Scorpion> &scorpion)
-{
-  if (scorpion)
-  {
-    scorpion->Draw();
   }
 }
 
@@ -483,14 +432,6 @@ void UpdateDdtBombs(std::vector<DdtBomb> &bombs)
       bombs.end());
 }
 
-void DrawDdtBombs(const std::vector<DdtBomb> &bombs)
-{
-  for (const DdtBomb &bomb : bombs)
-  {
-    bomb.Draw();
-  }
-}
-
 int main()
 {
   const int screen_width = 1600;
@@ -498,6 +439,8 @@ int main()
 
   raylib::Window window(screen_width, screen_height, "Centipede");
   window.SetTargetFPS(60);
+
+  GameRenderer renderer;
 
   const float blaster_width = 50;
   const float blaster_height = 25;
@@ -661,15 +604,9 @@ int main()
       }
     }
 
-      DrawMushrooms(mushrooms);
-      DrawSpider(spider);
-      DrawScorpion(scorpion);
-      DrawDdtBombs(ddt_bombs);
-      DrawCentipedes(centipedes);
-      DrawShots(shots);
-      DrawScore(score);
-      DrawLives(lives, screen_width);
-      blaster.Draw();
+      renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
+                        centipedes, shots, blaster);
+      renderer.DrawHud(score, lives, screen_width);
       break;
     }
 
@@ -677,15 +614,9 @@ int main()
     {
       // The blaster is drawn but never updated here, so movement genuinely
       // stops rather than merely being hidden behind the paused message.
-      blaster.Draw();
-      DrawMushrooms(mushrooms);
-      DrawSpider(spider);
-      DrawScorpion(scorpion);
-      DrawDdtBombs(ddt_bombs);
-      DrawCentipedes(centipedes);
-      DrawShots(shots);
-      DrawScore(score);
-      DrawLives(lives, screen_width);
+      renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
+                        centipedes, shots, blaster);
+      renderer.DrawHud(score, lives, screen_width);
 
       Text paused_text{"PAUSED - Press P to resume", 36};
       paused_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), static_cast<float>(screen_height / 2 - 20)});
@@ -706,15 +637,9 @@ int main()
     case GameState::kWon:
     case GameState::kLost:
     {
-      DrawMushrooms(mushrooms);
-      DrawSpider(spider);
-      DrawScorpion(scorpion);
-      DrawDdtBombs(ddt_bombs);
-      DrawCentipedes(centipedes);
-      DrawShots(shots);
-      blaster.Draw();
-      DrawScore(score);
-      DrawLives(lives, screen_width);
+      renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
+                        centipedes, shots, blaster);
+      renderer.DrawHud(score, lives, screen_width);
 
       Text result_text{
           state == GameState::kWon ? "YOU WIN" : "GAME OVER", 60};
