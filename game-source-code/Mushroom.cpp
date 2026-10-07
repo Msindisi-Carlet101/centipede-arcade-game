@@ -14,6 +14,12 @@ Mushroom::Mushroom(float x, float y, float size)
 
 void Mushroom::Draw() const
 {
+  if (poisonous_)
+  {
+    DrawCircle(static_cast<int>(x_ + size_ / 2.0f),
+               static_cast<int>(y_ + size_ / 2.0f), size_ * 0.7f,
+               raylib::Color{183, 78, 255, 75});
+  }
   // A cap-and-stem silhouette instead of a plain square.
   float radius = size_ / 2.0f;
   float cap_center_x = x_ + radius;
