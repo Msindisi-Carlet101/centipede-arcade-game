@@ -12,6 +12,7 @@
 #include "Spider.h"
 #include "Lives.h"
 #include "Scorpion.h"
+#include "DdtBomb.h"
 
 using namespace raylib;
 
@@ -372,6 +373,124 @@ void UpdateScorpion(std::optional<Scorpion> &scorpion,
   }
 }
 
+void MaybeSpawnDdtBomb(std::vector<DdtBomb> &bombs, int &spawn_timer,
+                       const Bounds &blaster_area, int screen_width)
+{
+  if (bombs.size() >= 4 || --spawn_timer > 0)
+  {
+    return;
+  }
+
+  const float size = 28;
+  const float x = static_cast<float>(GetRandomValue(
+      40, screen_width - static_cast<int>(size) - 40));
+  const float y = static_cast<float>(GetRandomValue(
+      60, static_cast<int>(blaster_area.y - size - 20)));
+
+  bombs.emplace_back(x, y, size, 100);
+  spawn_timer = GetRandomValue(300, 540);
+}
+
+bool IsCentipedeWithinBlast(const Centipede &centipede,
+                             const DdtBomb &bomb)
+{
+  for (int index = 0; index < centipede.GetSegmentCount(); ++index)
+  {
+    const Bounds segment{centipede.GetSegmentX(index),
+                         centipede.GetSegmentY(index),
+                         centipede.GetSegmentSize(),
+                         centipede.GetSegmentSize()};
+
+    if (bomb.IsWithinBlast(segment))
+    {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+void HandleShotDdtBombHits(std::vector<LaserShot> &shots,
+                           std::vector<DdtBomb> &bombs,
+                           std::vector<Centipede> &centipedes,
+                           std::optional<Spider> &spider,
+                           std::optional<Scorpion> &scorpion,
+                           std::vector<Mushroom> &mushrooms)
+{
+  for (LaserShot &shot : shots)
+  {
+    if (!shot.IsActive())
+    {
+      continue;
+    }
+
+    for (DdtBomb &bomb : bombs)
+    {
+      if (!bomb.ExplodeIfHit(shot.GetBounds()))
+      {
+        continue;
+      }
+
+      shot.Deactivate();
+
+      for (Centipede &centipede : centipedes)
+      {
+        if (IsCentipedeWithinBlast(centipede, bomb))
+        {
+          centipede.Eliminate();
+        }
+      }
+
+      if (spider && spider->IsActive() &&
+          bomb.IsWithinBlast(spider->GetBounds()))
+      {
+        spider->Deactivate();
+      }
+
+      if (scorpion && scorpion->IsActive() &&
+          bomb.IsWithinBlast(scorpion->GetBounds()))
+      {
+        scorpion->Deactivate();
+      }
+
+      mushrooms.erase(
+          std::remove_if(mushrooms.begin(), mushrooms.end(),
+                         [&bomb](const Mushroom &mushroom)
+                         { return bomb.IsWithinBlast(mushroom.GetBounds()); }),
+          mushrooms.end());
+      break;
+    }
+  }
+
+  centipedes.erase(
+      std::remove_if(centipedes.begin(), centipedes.end(),
+                     [](const Centipede &centipede)
+                     { return centipede.IsEliminated(); }),
+      centipedes.end());
+}
+
+void UpdateDdtBombs(std::vector<DdtBomb> &bombs)
+{
+  for (DdtBomb &bomb : bombs)
+  {
+    bomb.Update();
+  }
+
+  bombs.erase(
+      std::remove_if(bombs.begin(), bombs.end(),
+                     [](const DdtBomb &bomb)
+                     { return bomb.IsFinished(); }),
+      bombs.end());
+}
+
+void DrawDdtBombs(const std::vector<DdtBomb> &bombs)
+{
+  for (const DdtBomb &bomb : bombs)
+  {
+    bomb.Draw();
+  }
+}
+
 int main()
 {
   const int screen_width = 1600;
@@ -412,6 +531,9 @@ int main()
 
   std::optional<Scorpion> scorpion;
   int scorpion_spawn_timer = GetRandomValue(360, 600);
+
+  std::vector<DdtBomb> ddt_bombs;
+  int ddt_bomb_spawn_timer = GetRandomValue(240, 420);
 
   GameState state = GameState::kStartScreen;
 
@@ -476,6 +598,9 @@ int main()
         UpdateSpider(spider, spider_horizontal_direction, spider_vertical_direction, spider_direction_timer,spider_area);
         MaybeSpawnScorpion(scorpion, scorpion_spawn_timer,spider_area, screen_width);
         UpdateScorpion(scorpion, screen_width, mushrooms);
+        MaybeSpawnDdtBomb(ddt_bombs, ddt_bomb_spawn_timer,
+                          spider_area, screen_width);
+        UpdateDdtBombs(ddt_bombs);
         UpdateCentipedes(centipedes, screen_width, spider_area.y,GetMushroomBounds(mushrooms),GetPoisonousMushroomBounds(mushrooms));
 
         bool centipede_reached_blaster = std::any_of(
@@ -493,6 +618,8 @@ int main()
         }
         else
         {
+          HandleShotDdtBombHits(shots, ddt_bombs, centipedes, spider,
+                                scorpion, mushrooms);
           HandleShotCentipedeHits(shots, centipedes, mushrooms,
                                   segment_size, score);
           HandleShotMushroomHits(shots, mushrooms, score);
@@ -520,6 +647,7 @@ int main()
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
       DrawScorpion(scorpion);
+      DrawDdtBombs(ddt_bombs);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
@@ -536,6 +664,7 @@ int main()
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
       DrawScorpion(scorpion);
+      DrawDdtBombs(ddt_bombs);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       DrawScore(score);
@@ -563,6 +692,7 @@ int main()
       DrawMushrooms(mushrooms);
       DrawSpider(spider);
       DrawScorpion(scorpion);
+      DrawDdtBombs(ddt_bombs);
       DrawCentipedes(centipedes);
       DrawShots(shots);
       blaster.Draw();
@@ -586,6 +716,8 @@ int main()
         shots.clear();
         spider.reset();
         scorpion.reset();
+        ddt_bombs.clear();
+        ddt_bomb_spawn_timer = GetRandomValue(240, 420);
         scorpion_spawn_timer = GetRandomValue(360, 600);
         spider_spawn_timer = GetRandomValue(120, 240);
         spider_direction_timer = 0;
