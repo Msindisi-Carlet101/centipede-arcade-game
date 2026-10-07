@@ -54,3 +54,13 @@ bool Mushroom::IsDestroyed() const
 {
   return hit_count_ >= 4;
 }
+
+void Mushroom::Poison()
+{
+  poisonous_ = true;
+}
+
+bool Mushroom::IsPoisonous() const
+{
+  return poisonous_;
+}

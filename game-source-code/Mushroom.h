@@ -50,12 +50,15 @@ public:
 
   /** @brief Returns true once the mushroom has been hit four times. */
   bool IsDestroyed() const;
+  void Poison();
+  bool IsPoisonous() const;
 
 private:
   float x_;         /**< Horizontal position of the mushroom's top-left corner (pixels). */
   float y_;         /**< Vertical position of the mushroom's top-left corner (pixels). */
   float size_;      /**< Width and height of the square mushroom (pixels). */
   int hit_count_;   /**< Number of laser hits registered so far. */
+  bool poisonous_ = false;
 };
 
 #endif /* MUSHROOM */

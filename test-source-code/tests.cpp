@@ -462,6 +462,15 @@ TEST_CASE("Destroying a mushroom awards points only on the fourth hit")
     CHECK(score.GetTotal() == 50);
 }
 
+TEST_CASE("A mushroom can be poisoned")
+{
+    Mushroom mushroom(40, 30, 10);
+
+    CHECK_FALSE(mushroom.IsPoisonous());
+    mushroom.Poison();
+    CHECK(mushroom.IsPoisonous());
+}
+
 TEST_CASE("Spider moves in both directions within its play area")
 {
     Spider spider(10, 20, 30, 3);
