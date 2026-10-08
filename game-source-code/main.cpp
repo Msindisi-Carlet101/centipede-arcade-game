@@ -485,6 +485,28 @@ int main()
 
   GameRenderer renderer;
 
+  // The title art is optional, so the start screen still works if the
+  // image cannot be found when the executable is launched from bin.
+  std::optional<raylib::Texture> title_cover;
+  for (const std::string &path : {
+           std::string("resources/covers/centipede-cover.png"),
+           std::string("../resources/covers/centipede-cover.png")})
+  {
+    if (!std::ifstream(path).good())
+    {
+      continue;
+    }
+
+    try
+    {
+      title_cover.emplace(path);
+      break;
+    }
+    catch (const raylib::RaylibException &)
+    {
+    }
+  }
+
   const float blaster_width = 50;
   const float blaster_height = 25;
   Blaster blaster(
@@ -540,23 +562,44 @@ const std::string high_score_path =
     {
     case GameState::kStartScreen:
     {
+      const float controls_y = title_cover ? 530.0f : 280.0f;
+
+      if (title_cover)
+      {
+        const float scale = std::min(
+            720.0f / title_cover->GetWidth(),
+            420.0f / title_cover->GetHeight());
+        const float cover_width = title_cover->GetWidth() * scale;
+        const float cover_height = title_cover->GetHeight() * scale;
+
+        const ::Rectangle source{
+            0, 0, static_cast<float>(title_cover->GetWidth()),
+            static_cast<float>(title_cover->GetHeight())};
+        const ::Rectangle destination{
+            (screen_width - cover_width) / 2, 35.0f,
+            cover_width, cover_height};
+        title_cover->Draw(source, destination, {}, 0.0f,
+                          raylib::Color::White());
+      }
+      else
+      {
       Text title_text{ui_font, "CENTIPEDE", 60};
       title_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 150), 100});
-
+      }
       Text controls_text{ui_font, "LEFT / RIGHT ARROW KEYS - Move the blaster", 24};
-      controls_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 280});
+      controls_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), controls_y});
 
       Text pause_text{ui_font, "P - Pause / resume", 24};
-      pause_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 320});
+      pause_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), controls_y + 40});
 
       Text reset_text{ui_font, "R - Reset the blaster to its starting position", 24};
-      reset_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 360});
+      reset_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), controls_y + 80});
 
       Text fire_text{ui_font, "SPACE - Fire", 24};
-      fire_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 400});
+      fire_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), controls_y + 120});
 
       Text start_text{ui_font, "Press ENTER to start", 30};
-      start_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 160), 450});
+      start_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 160), controls_y + 180});
 
       if (IsKeyPressed(KEY_ENTER))
       {
