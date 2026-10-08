@@ -151,3 +151,31 @@ void GameRenderer::DrawHud(const Score &score, const Lives &lives,
   lives_text.Draw(raylib::Vector2{static_cast<float>(lives_panel_x + 10),
                                   static_cast<float>(panel_y + 9)});
 }
+
+void GameRenderer::DrawHighScores(const HighScores &high_scores,
+                                  int screen_width, float top_y) const
+{
+  raylib::Text title{"HIGH SCORES", 24};
+  title.Draw(raylib::Vector2{
+      (screen_width - title.MeasureEx().x) / 2.0f, top_y});
+
+  const std::vector<HighScoreEntry> &entries = high_scores.GetEntries();
+  if (entries.empty())
+  {
+    raylib::Text empty{"No scores recorded yet", 18};
+    empty.Draw(raylib::Vector2{
+        (screen_width - empty.MeasureEx().x) / 2.0f, top_y + 35.0f});
+    return;
+  }
+
+  for (std::size_t index = 0; index < entries.size(); ++index)
+  {
+    const HighScoreEntry &entry = entries[index];
+    raylib::Text row{std::to_string(index + 1) + ". " + entry.initials +
+                         "  " + std::to_string(entry.score),
+                     18};
+    row.Draw(raylib::Vector2{
+        (screen_width - row.MeasureEx().x) / 2.0f,
+        top_y + 35.0f + static_cast<float>(index * 24)});
+  }
+}
