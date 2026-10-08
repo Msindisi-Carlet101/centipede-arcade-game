@@ -89,10 +89,21 @@ void Centipede::Update(int playfield_width, int playfield_height,
     if (next_x < 0 || next_x + segment_size_ > playfield_width ||
         hit_obstacle)
     {
-        segments_[0].y =
-            std::min(segments_[0].y + row_height_, bottom_y);
+        if (segments_[0].y >= bottom_y)
+        {
+        moving_up_ = true;
+        }
+        else if (segments_[0].y <= 0.0f)
+        {
+        moving_up_ = false;
+        }
+
+        const float vertical_step = moving_up_ ? -row_height_ : row_height_;
+        segments_[0].y = std::clamp(
+        segments_[0].y + vertical_step, 0.0f, bottom_y);
+
         direction_ = (direction_ == Direction::kRight)
-                         ? Direction::kLeft : Direction::kRight;
+                        ? Direction::kLeft : Direction::kRight;
     }
     else
     {

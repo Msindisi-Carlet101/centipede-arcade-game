@@ -50,6 +50,7 @@ private:
 
     std::vector<Segment> segments_;
     Direction direction_;
+    bool moving_up_ = false;
     bool diving_ = false;
     int speed_;
     float segment_size_;

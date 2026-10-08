@@ -303,7 +303,7 @@ TEST_CASE("A Centipede dives after meeting a poisonous mushroom")
     CHECK(centipede.GetSegmentY(0) == 60);
 }
 
-TEST_CASE("Centipede stays on the bottom row and reverses")
+TEST_CASE("Centipede climbs from the bottom row and reverses")
 {
     Centipede centipede(90, 80, 2, 10, 2, 10,
                         Centipede::Direction::kRight);
@@ -311,12 +311,12 @@ TEST_CASE("Centipede stays on the bottom row and reverses")
     centipede.Update(100, 90);
 
     CHECK(centipede.GetSegmentX(0) == 90);
-    CHECK(centipede.GetSegmentY(0) == 80);
+    CHECK(centipede.GetSegmentY(0) == 70);
 
     centipede.Update(100, 90);
 
     CHECK(centipede.GetSegmentX(0) == 88);
-    CHECK(centipede.GetSegmentY(0) == 80);
+    CHECK(centipede.GetSegmentY(0) == 70);
 }
 
 TEST_CASE("A distant obstacle does not stop the centipede")
