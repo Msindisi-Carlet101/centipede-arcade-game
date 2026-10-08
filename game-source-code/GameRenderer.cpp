@@ -124,7 +124,7 @@ void GameRenderer::DrawWorld(
 }
 
 void GameRenderer::DrawHud(const Score &score, const Lives &lives,
-                           int screen_width) const
+                           const ::Font &font, int screen_width) const
 {
   constexpr int panel_y = 10;
   constexpr int panel_width = 180;
@@ -143,26 +143,27 @@ void GameRenderer::DrawHud(const Score &score, const Lives &lives,
   DrawRectangleLines(lives_panel_x, panel_y, panel_width, panel_height,
                      raylib::Color{221, 89, 255, 255});
 
-  raylib::Text score_text{"SCORE: " + std::to_string(score.GetTotal()), 24};
+  raylib::Text score_text{font, "SCORE: " + std::to_string(score.GetTotal()), 24};
   score_text.Draw(raylib::Vector2{static_cast<float>(panel_margin + 10),
                                   static_cast<float>(panel_y + 9)});
 
-  raylib::Text lives_text{"LIVES: " + std::to_string(lives.GetRemaining()), 24};
+  raylib::Text lives_text{font, "LIVES: " + std::to_string(lives.GetRemaining()), 24};
   lives_text.Draw(raylib::Vector2{static_cast<float>(lives_panel_x + 10),
                                   static_cast<float>(panel_y + 9)});
 }
 
 void GameRenderer::DrawHighScores(const HighScores &high_scores,
-                                  int screen_width, float top_y) const
+                                  const ::Font &font, int screen_width,
+                                  float top_y) const
 {
-  raylib::Text title{"HIGH SCORES", 24};
+  raylib::Text title{font, "HIGH SCORES", 24};
   title.Draw(raylib::Vector2{
       (screen_width - title.MeasureEx().x) / 2.0f, top_y});
 
   const std::vector<HighScoreEntry> &entries = high_scores.GetEntries();
   if (entries.empty())
   {
-    raylib::Text empty{"No scores recorded yet", 18};
+    raylib::Text empty{font, "No scores recorded yet", 18};
     empty.Draw(raylib::Vector2{
         (screen_width - empty.MeasureEx().x) / 2.0f, top_y + 35.0f});
     return;
@@ -171,7 +172,7 @@ void GameRenderer::DrawHighScores(const HighScores &high_scores,
   for (std::size_t index = 0; index < entries.size(); ++index)
   {
     const HighScoreEntry &entry = entries[index];
-    raylib::Text row{std::to_string(index + 1) + ". " + entry.initials +
+    raylib::Text row{font, std::to_string(index + 1) + ". " + entry.initials +
                          "  " + std::to_string(entry.score),
                      18};
     row.Draw(raylib::Vector2{

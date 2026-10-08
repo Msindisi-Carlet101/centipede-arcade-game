@@ -27,11 +27,11 @@ public:
                  const std::vector<LaserShot> &shots,
                  const Blaster &blaster) const;
 
-  void DrawHud(const Score &score, const Lives &lives,
+  void DrawHud(const Score &score, const Lives &lives, const ::Font &font,
                int screen_width) const;
 
-  void DrawHighScores(const HighScores &high_scores, int screen_width,
-                      float top_y) const;
+  void DrawHighScores(const HighScores &high_scores, const ::Font &font,
+                      int screen_width, float top_y) const;
 
 private:
   SpriteAssets sprites_;

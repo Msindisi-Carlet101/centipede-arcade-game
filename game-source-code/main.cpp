@@ -460,6 +460,29 @@ int main()
   raylib::Window window(screen_width, screen_height, "Centipede");
   window.SetTargetFPS(60);
 
+  std::optional<raylib::Font> custom_font;
+  ::Font ui_font = raylib::FontUnmanaged();
+
+  for (const std::string &path : {
+           std::string("resources/fonts/Silkscreen-Regular.ttf"),
+           std::string("../resources/fonts/Silkscreen-Regular.ttf")})
+  {
+    if (!std::ifstream(path).good())
+    {
+      continue;
+    }
+
+    try
+    {
+      custom_font.emplace(path, 60);
+      ui_font = *custom_font;
+      break;
+    }
+    catch (const raylib::RaylibException &)
+    {
+    }
+  }
+
   GameRenderer renderer;
 
   const float blaster_width = 50;
@@ -517,22 +540,22 @@ int main()
     {
     case GameState::kStartScreen:
     {
-      Text title_text{"CENTIPEDE", 60};
+      Text title_text{ui_font, "CENTIPEDE", 60};
       title_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 150), 100});
 
-      Text controls_text{"LEFT / RIGHT ARROW KEYS - Move the blaster", 24};
+      Text controls_text{ui_font, "LEFT / RIGHT ARROW KEYS - Move the blaster", 24};
       controls_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 280});
 
-      Text pause_text{"P - Pause / resume", 24};
+      Text pause_text{ui_font, "P - Pause / resume", 24};
       pause_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 320});
 
-      Text reset_text{"R - Reset the blaster to its starting position", 24};
+      Text reset_text{ui_font, "R - Reset the blaster to its starting position", 24};
       reset_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 360});
 
-      Text fire_text{"SPACE - Fire", 24};
+      Text fire_text{ui_font, "SPACE - Fire", 24};
       fire_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), 400});
 
-      Text start_text{"Press ENTER to start", 30};
+      Text start_text{ui_font, "Press ENTER to start", 30};
       start_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 160), 450});
 
       if (IsKeyPressed(KEY_ENTER))
@@ -634,7 +657,7 @@ int main()
 
       renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
                         centipedes, shots, blaster);
-      renderer.DrawHud(score, lives, screen_width);
+      renderer.DrawHud(score, lives, ui_font, screen_width);
       break;
     }
 
@@ -644,9 +667,9 @@ int main()
       // stops rather than merely being hidden behind the paused message.
       renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
                         centipedes, shots, blaster);
-      renderer.DrawHud(score, lives, screen_width);
+      renderer.DrawHud(score, lives, ui_font, screen_width);
 
-      Text paused_text{"PAUSED - Press P to resume", 36};
+      Text paused_text{ui_font, "PAUSED - Press P to resume", 36};
       paused_text.Draw(raylib::Vector2{static_cast<float>(screen_width / 2 - 260), static_cast<float>(screen_height / 2 - 20)});
 
       if (IsKeyPressed(KEY_P))
@@ -667,10 +690,10 @@ int main()
     {
       renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
                          centipedes, shots, blaster);
-      renderer.DrawHud(score, lives, screen_width);
+      renderer.DrawHud(score, lives, ui_font, screen_width);
 
       Text result_text{
-          state == GameState::kWon ? "YOU WIN" : "GAME OVER", 60};
+          ui_font, state == GameState::kWon ? "YOU WIN" : "GAME OVER", 60};
       result_text.Draw(raylib::Vector2{
           static_cast<float>(screen_width / 2 - 180),
           static_cast<float>(screen_height / 2 - 190)});
@@ -684,7 +707,7 @@ int main()
         std::string displayed_initials = initials;
         displayed_initials.append(3 - displayed_initials.size(), '_');
 
-        Text input_text{"HIGH-SCORE ENTRY: " + displayed_initials +
+        Text input_text{ui_font, "HIGH-SCORE ENTRY: " + displayed_initials +
                             "  (ENTER TO SAVE)",
                         24};
         input_text.Draw(raylib::Vector2{
@@ -704,7 +727,7 @@ int main()
             static_cast<float>(screen_height / 2 - 100)});
       }
 
-      renderer.DrawHighScores(high_scores, screen_width,
+      renderer.DrawHighScores(high_scores, ui_font, screen_width,
                               static_cast<float>(screen_height / 2 - 30));
 
       if (!awaiting_initials && IsKeyPressed(KEY_ENTER))
