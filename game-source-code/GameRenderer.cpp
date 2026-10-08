@@ -59,7 +59,7 @@ void GameRenderer::DrawWorld(
     }
   }
 
-  if (scorpion)
+  if (scorpion && scorpion->IsActive())
   {
     const Bounds bounds = scorpion->GetBounds();
     if (!sprites_.DrawScorpion(bounds.x, bounds.y, bounds.width,
