@@ -39,10 +39,18 @@ void GameRenderer::DrawWorld(
 
   for (const LaserShot &shot : shots)
   {
-    shot.Draw();
+    if (!sprites_.DrawLaserShot(shot.GetX(), shot.GetY(), shot.GetWidth(),
+                                shot.GetHeight()))
+    {
+      shot.Draw();
+    }
   }
 
-  blaster.Draw();
+  if (!sprites_.DrawBlaster(blaster.GetX(), blaster.GetY(),
+                            blaster.GetWidth(), blaster.GetHeight()))
+  {
+    blaster.Draw();
+  }
 }
 
 void GameRenderer::DrawHud(const Score &score, const Lives &lives,

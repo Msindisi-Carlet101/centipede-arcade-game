@@ -10,6 +10,7 @@
 #include "Score.h"
 #include "Scorpion.h"
 #include "Spider.h"
+#include "SpriteAssets.h"
 
 #include <optional>
 #include <vector>
@@ -27,6 +28,9 @@ public:
 
   void DrawHud(const Score &score, const Lives &lives,
                int screen_width) const;
+
+private:
+  SpriteAssets sprites_;
 };
 
 #endif /* GAME_RENDERER_H */
