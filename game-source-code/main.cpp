@@ -561,6 +561,7 @@ const std::string high_score_path =
   {
     window.BeginDrawing();
     window.ClearBackground(raylib::Color::Black());
+    renderer.DrawStarfield(screen_width, screen_height);
 
     switch (state)
     {

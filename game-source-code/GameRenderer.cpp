@@ -122,6 +122,26 @@ void GameRenderer::DrawWorld(
   }
 }
 
+void GameRenderer::DrawStarfield(int screen_width, int screen_height) const
+{
+  constexpr int star_count = 120;
+
+  for (int index = 0; index < star_count; ++index)
+  {
+    const int x = (index * 73 + 41) % screen_width;
+    const int y = (index * 137 + 19) % screen_height;
+    const unsigned char brightness =
+        static_cast<unsigned char>(120 + (index * 29) % 136);
+    const float size = index % 11 == 0 ? 2.0f : 1.0f;
+
+    raylib::Rectangle star{
+        static_cast<float>(x), static_cast<float>(y), size, size};
+    star.Draw(raylib::Color{
+        brightness, brightness, static_cast<unsigned char>(255),
+        static_cast<unsigned char>(255)});
+  }
+}
+
 void GameRenderer::DrawHud(const Score &score, const Lives &lives,
                            const ::Font &font, int screen_width) const
 {

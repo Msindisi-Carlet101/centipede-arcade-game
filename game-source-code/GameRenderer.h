@@ -30,6 +30,8 @@ public:
   void DrawHud(const Score &score, const Lives &lives, const ::Font &font,
                int screen_width) const;
 
+    void DrawStarfield(int screen_width, int screen_height) const;
+
   void DrawHighScores(const HighScores &high_scores, const ::Font &font,
                       int screen_width, float top_y) const;
 
