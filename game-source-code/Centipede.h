@@ -36,6 +36,7 @@ public:
     bool IsEliminated() const;
     bool HasReachedRow(float row_y) const;
     bool IsDiving() const;
+    bool FacesLeft() const;
 
 private:
     struct Segment

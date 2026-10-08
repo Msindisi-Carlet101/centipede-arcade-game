@@ -14,6 +14,7 @@ public:
     void Deactivate();
 
     bool IsActive() const;
+    bool FacesLeft() const;
     float GetX() const;
     float GetY() const;
     Bounds GetBounds() const;
@@ -26,6 +27,7 @@ private:
     float size_;
     int speed_;
     bool active_;
+    bool faces_left_ = false;
 };
 
 #endif

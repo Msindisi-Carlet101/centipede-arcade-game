@@ -53,7 +53,8 @@ void GameRenderer::DrawWorld(
   if (spider && spider->IsActive())
   {
     const Bounds bounds = spider->GetBounds();
-    if (!sprites_.DrawSpider(bounds.x, bounds.y, bounds.width))
+    if (!sprites_.DrawSpider(bounds.x, bounds.y, bounds.width,
+                            spider->FacesLeft()))
     {
       spider->Draw();
     }
@@ -82,9 +83,7 @@ void GameRenderer::DrawWorld(
       continue;
     }
 
-    const bool faces_left =
-        segment_count > 1 &&
-        centipede.GetSegmentX(0) < centipede.GetSegmentX(1);
+    const bool faces_left = centipede.FacesLeft();
     const float size = centipede.GetSegmentSize();
 
     if (!sprites_.DrawCentipedeHead(centipede.GetSegmentX(0),

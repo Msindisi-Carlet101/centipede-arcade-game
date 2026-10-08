@@ -14,6 +14,11 @@ void Spider::Move(int horizontal_direction, int vertical_direction,
         return;
     }
 
+    if (horizontal_direction != 0)
+    {
+        faces_left_ = horizontal_direction < 0;
+    }
+
     x_ += horizontal_direction * speed_;
     y_ += vertical_direction * speed_;
     LimitMovement(play_area);
@@ -58,6 +63,11 @@ void Spider::Deactivate()
 bool Spider::IsActive() const
 {
     return active_;
+}
+
+bool Spider::FacesLeft() const
+{
+  return faces_left_;
 }
 
 float Spider::GetX() const

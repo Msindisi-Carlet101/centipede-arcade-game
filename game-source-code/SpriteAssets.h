@@ -20,7 +20,7 @@ public:
   bool DrawCentipedeBody(float x, float y, float size) const;
   bool DrawLaserShot(float x, float y, float width, float height) const;
   bool DrawMushroom(float x, float y, float size) const;
-  bool DrawSpider(float x, float y, float size) const;
+  bool DrawSpider(float x, float y, float size, bool faces_left) const;
   bool DrawScorpion(float x, float y, float width, float height,
                     bool faces_left) const;
 

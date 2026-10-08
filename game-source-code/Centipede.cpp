@@ -277,3 +277,8 @@ bool Centipede::IsDiving() const
 {
     return diving_;
 }
+
+bool Centipede::FacesLeft() const
+{
+  return direction_ == Direction::kLeft;
+}

@@ -94,9 +94,24 @@ bool SpriteAssets::DrawMushroom(float x, float y, float size) const
   return Draw(mushroom_, {x, y, size, size});
 }
 
-bool SpriteAssets::DrawSpider(float x, float y, float size) const
+bool SpriteAssets::DrawSpider(float x, float y, float size,
+                              bool faces_left) const
 {
-  return Draw(spider_, {x, y, size, size});
+  if (!spider_.has_value())
+  {
+    return false;
+  }
+
+  ::Rectangle source = spider_->source;
+  if (faces_left)
+  {
+    source.x += source.width;
+    source.width = -source.width;
+  }
+
+  spider_->texture.Draw(source, {x, y, size, size}, {}, 0.0F,
+                        raylib::Color::White());
+  return true;
 }
 
 bool SpriteAssets::DrawScorpion(float x, float y, float width,
