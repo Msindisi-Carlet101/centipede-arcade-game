@@ -29,6 +29,60 @@ all use Bounds for their movement limits, collision checks, hit checks,
 or blast-radius checks.
 ```
 
+## Domain model
+
+The diagram below shows the ownership and rendering dependencies in the final game.
+`GameLoop` represents the coordination code in `main.cpp`; it is not a separate C++ class.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class GameLoop
+    class GameRenderer
+    class SpriteAssets
+    class Blaster
+    class Centipede
+    class Mushroom
+    class Spider
+    class Scorpion
+    class DdtBomb
+    class LaserShot
+    class Score
+    class Lives
+    class HighScores
+    class Bounds
+
+    GameLoop --> Blaster : updates
+    GameLoop --> "0..*" Centipede : updates
+    GameLoop --> "0..*" Mushroom : maintains
+    GameLoop --> "0..*" LaserShot : creates
+    GameLoop --> "0..*" DdtBomb : maintains
+    GameLoop --> "0..1" Spider : spawns
+    GameLoop --> "0..1" Scorpion : spawns
+    GameLoop --> Score : updates
+    GameLoop --> Lives : updates
+    GameLoop --> HighScores : loads and saves
+    GameLoop --> GameRenderer : calls
+
+    GameRenderer *-- SpriteAssets : owns
+    GameRenderer ..> Blaster : draws
+    GameRenderer ..> Centipede : draws
+    GameRenderer ..> Mushroom : draws
+    GameRenderer ..> Spider : draws
+    GameRenderer ..> Scorpion : draws
+    GameRenderer ..> DdtBomb : draws
+    GameRenderer ..> LaserShot : draws
+
+    Blaster ..> Bounds : uses
+    Centipede ..> Bounds : uses
+    Mushroom ..> Bounds : uses
+    Spider ..> Bounds : uses
+    Scorpion ..> Bounds : uses
+    DdtBomb ..> Bounds : uses
+    LaserShot ..> Bounds : uses
+```
+
 ## Core classes
 
 ### Game coordination
@@ -90,6 +144,60 @@ During the playing state, the game loop:
 
 This order handles a life-loss collision before ordinary shot scoring for that
 frame.
+
+## Laser-hit sequence
+
+The following interaction shows how the game coordinates a player shot that hits a Centipede segment.
+
+```mermaid
+sequenceDiagram
+    participant Player
+    participant GameLoop as main.cpp
+    participant Shot as LaserShot
+    participant Centipede
+    participant Mushroom
+    participant Score
+    participant Renderer as GameRenderer
+
+    Player->>GameLoop: presses Space
+    GameLoop->>Shot: creates an active shot
+    GameLoop->>Shot: updates shot position
+    GameLoop->>Centipede: resolves shot collision
+
+    alt shot hits a Centipede segment
+        Centipede-->>GameLoop: reports removed segment and remaining chains
+        GameLoop->>Mushroom: creates obstacle at hit position
+        GameLoop->>Score: awards points
+    end
+
+    GameLoop->>Renderer: draws updated world and HUD
+```
+
+## Centipede movement decision flow
+
+This flowchart summarizes the movement decision for a Centipede during gameplay. It focuses on turning, descent, and poison-dive behaviour rather than the entire game loop.
+
+```mermaid
+flowchart TD
+    A[Update Centipede] --> B{Reached an edge or a mushroom?}
+
+    B -- No --> C[Continue horizontal movement]
+    B -- Yes --> D[Reverse horizontal direction]
+    D --> E[Descend by one row]
+
+    C --> F{Poisoned mushroom encountered?}
+    E --> F
+
+    F -- Yes --> G[Enter poison-dive movement]
+    F -- No --> H[Continue normal movement]
+
+    G --> I{Reached the lower playfield limit?}
+    I -- Yes --> J[Apply lower-screen containment]
+    I -- No --> H
+
+    J --> H
+    H --> K[Continue with the next update]
+```
 
 ## Testing strategy
 
