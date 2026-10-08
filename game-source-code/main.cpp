@@ -247,8 +247,8 @@ void UpdateSpider(std::optional<Spider> &spider, int &horizontal_direction,
 
   if (--direction_timer <= 0)
   {
-    horizontal_direction = GetRandomValue(-1, 1);
-    vertical_direction = GetRandomValue(-1, 1);
+    horizontal_direction = GetRandomValue(0, 1) == 0 ? -1 : 1;
+    vertical_direction = GetRandomValue(0, 1) == 0 ? -1 : 1;
     direction_timer = GetRandomValue(20, 60);
   }
   spider->Move(horizontal_direction, vertical_direction, area);
