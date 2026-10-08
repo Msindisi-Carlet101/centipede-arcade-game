@@ -1,5 +1,7 @@
 # Centipede Architecture
 
+![Centipede cover art](architecture-images/centipede-cover.png)
+
 ## Overview
 
 Centipede is organised around a small game loop in `main.cpp`. The game loop
