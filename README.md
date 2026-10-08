@@ -59,3 +59,33 @@ From the repository root in PowerShell:
 cmake -S . -B build
 cmake --build build --target game
 .\bin\game.exe
+
+```
+
+## Test
+
+Build and execute the automated tests from the repository root:
+
+```powershell
+cmake --build build --target tests
+.\bin\tests.exe
+```
+
+## Generate HTML documentation
+
+Doxygen 1.17 or newer generates the API reference and renders `architecture.md`,
+including the Mermaid diagrams:
+
+```powershell
+cmake --build build --target doxygen_docs
+Start-Process .\doxygen\html\index.html
+```
+
+## Run from the `bin` directory
+
+The resource loaders support execution from either the repository root or `bin`:
+
+```powershell
+Set-Location bin
+.\game.exe
+```
