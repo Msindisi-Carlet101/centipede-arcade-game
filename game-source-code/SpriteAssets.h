@@ -12,15 +12,46 @@
 class SpriteAssets
 {
 public:
+/**
+   * @brief Loads available sprite assets and preserves fallbacks for missing files.
+   */
   SpriteAssets();
 
+/**
+   * @brief Draws the Blaster sprite in the supplied destination rectangle.
+   * @return true when the sprite was available and drawn; otherwise false.
+   */
   bool DrawBlaster(float x, float y, float width, float height) const;
+  /**
+   * @brief Draws the Centipede head, optionally facing left.
+   * @return true when the sprite was available and drawn; otherwise false.
+   */
   bool DrawCentipedeHead(float x, float y, float size,
                          bool faces_left) const;
+/**
+ * @brief Draws one Centipede body segment.
+ * @return true when the sprite was available and drawn; otherwise false.
+ */
   bool DrawCentipedeBody(float x, float y, float size) const;
+/**
+ * @brief Draws a laser-shot sprite.
+ * @return true when the sprite was available and drawn; otherwise false.
+ */
   bool DrawLaserShot(float x, float y, float width, float height) const;
+/**
+ * @brief Draws a mushroom sprite.
+ * @return true when the sprite was available and drawn; otherwise false.
+ */
   bool DrawMushroom(float x, float y, float size) const;
+/**
+ * @brief Draws the Spider sprite, optionally facing left.
+ * @return true when the sprite was available and drawn; otherwise false.
+ */
   bool DrawSpider(float x, float y, float size, bool faces_left) const;
+/**
+ * @brief Draws the Scorpion sprite, optionally facing left.
+ * @return true when the sprite was available and drawn; otherwise false.
+ */
   bool DrawScorpion(float x, float y, float width, float height,
                     bool faces_left) const;
 
