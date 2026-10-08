@@ -310,7 +310,7 @@ void MaybeSpawnScorpion(std::optional<Scorpion> &scorpion,
     return;
   }
 
-  const float size = 24.0f;
+  const float size = 36.0f;
   const int direction = GetRandomValue(0, 1) == 0 ? 1 : -1;
   const float x = direction > 0 ? -size :
                   static_cast<float>(screen_width);
@@ -496,7 +496,7 @@ int main()
 
   std::vector<LaserShot> shots;
 
-  const float segment_size = 20;
+  const float segment_size = 28;
   std::vector<Centipede> centipedes;
   SpawnInitialCentipede(centipedes, segment_size, screen_width);
   std::vector<Mushroom> mushrooms =
@@ -505,7 +505,7 @@ int main()
   const int starting_lives = 3;
   Lives lives(starting_lives);
 
-  const std::string high_score_path =
+const std::string high_score_path =
       std::ifstream("resources/highscores.txt").good()
           ? "resources/highscores.txt"
           : "../resources/highscores.txt";
@@ -513,7 +513,7 @@ int main()
   bool score_saved = false;
   std::string initials;
 
-  const float spider_size = 30;
+  const float spider_size = 40;
   const Bounds spider_area{
       0, screen_height - 220.0f,
       static_cast<float>(screen_width), 190.0f};
