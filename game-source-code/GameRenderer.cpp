@@ -126,10 +126,28 @@ void GameRenderer::DrawWorld(
 void GameRenderer::DrawHud(const Score &score, const Lives &lives,
                            int screen_width) const
 {
+  constexpr int panel_y = 10;
+  constexpr int panel_width = 180;
+  constexpr int panel_height = 42;
+  constexpr int panel_margin = 16;
+
+  const int lives_panel_x = screen_width - panel_width - panel_margin;
+
+  DrawRectangle(panel_margin, panel_y, panel_width, panel_height,
+                raylib::Color{8, 18, 40, 220});
+  DrawRectangleLines(panel_margin, panel_y, panel_width, panel_height,
+                     raylib::Color{45, 205, 255, 255});
+
+  DrawRectangle(lives_panel_x, panel_y, panel_width, panel_height,
+                raylib::Color{25, 10, 42, 220});
+  DrawRectangleLines(lives_panel_x, panel_y, panel_width, panel_height,
+                     raylib::Color{221, 89, 255, 255});
+
   raylib::Text score_text{"SCORE: " + std::to_string(score.GetTotal()), 24};
-  score_text.Draw(raylib::Vector2{20, 10});
+  score_text.Draw(raylib::Vector2{static_cast<float>(panel_margin + 10),
+                                  static_cast<float>(panel_y + 9)});
 
   raylib::Text lives_text{"LIVES: " + std::to_string(lives.GetRemaining()), 24};
-  lives_text.Draw(
-      raylib::Vector2{static_cast<float>(screen_width - 160), 10});
+  lives_text.Draw(raylib::Vector2{static_cast<float>(lives_panel_x + 10),
+                                  static_cast<float>(panel_y + 9)});
 }
