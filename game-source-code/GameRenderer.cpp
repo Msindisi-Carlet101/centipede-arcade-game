@@ -50,7 +50,7 @@ void GameRenderer::DrawWorld(
     }
   }
 
-  if (spider)
+  if (spider && spider->IsActive())
   {
     const Bounds bounds = spider->GetBounds();
     if (!sprites_.DrawSpider(bounds.x, bounds.y, bounds.width))
