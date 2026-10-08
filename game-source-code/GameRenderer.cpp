@@ -14,17 +14,59 @@ void GameRenderer::DrawWorld(
 {
   for (const Mushroom &mushroom : mushrooms)
   {
-    mushroom.Draw();
+    const Bounds bounds = mushroom.GetBounds();
+    if (!sprites_.DrawMushroom(bounds.x, bounds.y, bounds.width))
+    {
+      mushroom.Draw();
+      continue;
+    }
+
+    if (mushroom.IsPoisonous())
+    {
+      DrawCircle(static_cast<int>(bounds.x + bounds.width / 2.0f),
+                 static_cast<int>(bounds.y + bounds.height / 2.0f),
+                 bounds.width * 0.7f, raylib::Color{183, 78, 255, 75});
+    }
+
+    if (mushroom.GetDamageLevel() >= 1)
+    {
+      DrawCircle(static_cast<int>(bounds.x + bounds.width * 0.82f),
+                 static_cast<int>(bounds.y + bounds.height * 0.30f),
+                 bounds.width * 0.16f, raylib::Color::Black());
+    }
+
+    if (mushroom.GetDamageLevel() >= 2)
+    {
+      DrawCircle(static_cast<int>(bounds.x + bounds.width * 0.24f),
+                 static_cast<int>(bounds.y + bounds.height * 0.38f),
+                 bounds.width * 0.14f, raylib::Color::Black());
+    }
+
+    if (mushroom.GetDamageLevel() >= 3)
+    {
+      DrawCircle(static_cast<int>(bounds.x + bounds.width * 0.52f),
+                 static_cast<int>(bounds.y + bounds.height * 0.12f),
+                 bounds.width * 0.13f, raylib::Color::Black());
+    }
   }
 
   if (spider)
   {
-    spider->Draw();
+    const Bounds bounds = spider->GetBounds();
+    if (!sprites_.DrawSpider(bounds.x, bounds.y, bounds.width))
+    {
+      spider->Draw();
+    }
   }
 
   if (scorpion)
   {
-    scorpion->Draw();
+    const Bounds bounds = scorpion->GetBounds();
+    if (!sprites_.DrawScorpion(bounds.x, bounds.y, bounds.width,
+                               bounds.height, scorpion->FacesLeft()))
+    {
+      scorpion->Draw();
+    }
   }
 
   for (const DdtBomb &bomb : ddt_bombs)
@@ -34,7 +76,35 @@ void GameRenderer::DrawWorld(
 
   for (const Centipede &centipede : centipedes)
   {
-    centipede.Draw();
+    const int segment_count = centipede.GetSegmentCount();
+    if (segment_count == 0)
+    {
+      continue;
+    }
+
+    const bool faces_left =
+        segment_count > 1 &&
+        centipede.GetSegmentX(0) < centipede.GetSegmentX(1);
+    const float size = centipede.GetSegmentSize();
+
+    if (!sprites_.DrawCentipedeHead(centipede.GetSegmentX(0),
+                                    centipede.GetSegmentY(0), size,
+                                    faces_left))
+    {
+      centipede.Draw();
+      continue;
+    }
+
+    for (int index = 1; index < segment_count; ++index)
+    {
+      if (!sprites_.DrawCentipedeBody(centipede.GetSegmentX(index),
+                                      centipede.GetSegmentY(index), size))
+      {
+        raylib::Rectangle segment{centipede.GetSegmentX(index),
+                                  centipede.GetSegmentY(index), size, size};
+        segment.Draw(raylib::Color::Green());
+      }
+    }
   }
 
   for (const LaserShot &shot : shots)
