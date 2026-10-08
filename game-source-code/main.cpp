@@ -519,10 +519,14 @@ int main()
   std::vector<LaserShot> shots;
 
   const float segment_size = 28;
+  const std::string mushrooms_path =
+      std::ifstream("resources/mushrooms.txt").good()
+          ? "resources/mushrooms.txt"
+          : "../resources/mushrooms.txt";
   std::vector<Centipede> centipedes;
   SpawnInitialCentipede(centipedes, segment_size, screen_width);
   std::vector<Mushroom> mushrooms =
-      LoadMushroomsFromFile("resources/mushrooms.txt", segment_size);
+      LoadMushroomsFromFile(mushrooms_path, segment_size);
   Score score;
   const int starting_lives = 3;
   Lives lives(starting_lives);
@@ -788,7 +792,7 @@ const std::string high_score_path =
         spider_vertical_direction = 0;
         SpawnInitialCentipede(centipedes, segment_size, screen_width);
         mushrooms = LoadMushroomsFromFile(
-            "resources/mushrooms.txt", segment_size);
+            mushrooms_path, segment_size);
         score.Reset();
         lives.Reset(starting_lives);
         score_saved = false;
