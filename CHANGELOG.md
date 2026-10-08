@@ -17,6 +17,7 @@ All notable changes to this project are documented in this file.
 ### Changed
 
 - Gameplay entity sizes were scaled to improve visibility.
+- Centipedes now climb upward after reaching the bottom boundary.
 - The HUD presents score and lives in dedicated panels.
 - Resource loading supports launching the executable from the repository root
   or the `bin` directory.
