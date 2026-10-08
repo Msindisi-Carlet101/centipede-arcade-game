@@ -111,8 +111,7 @@ shots after collision handling.
 ### Enemies and obstacles
 
 `Centipede` stores an ordered sequence of segments. It supports horizontal
-movement, obstacle turns, lower-screen containment, splitting after segment
-hits, poisonous-mushroom dives, and blast elimination.
+movement, obstacle turns, upward returns from the bottom boundary, splitting after segment hits, poisonous-mushroom dives, and blast elimination.
 
 `Mushroom` is a stationary obstacle. It tracks four damage stages, becomes
 poisonous when touched by a Scorpion, and visually shows progressive damage.
@@ -192,7 +191,7 @@ flowchart TD
     F -- No --> H[Continue normal movement]
 
     G --> I{Reached the lower playfield limit?}
-    I -- Yes --> J[Apply lower-screen containment]
+    I -- Yes --> J[Resume normal movement]
     I -- No --> H
 
     J --> H
