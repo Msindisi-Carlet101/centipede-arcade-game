@@ -2,6 +2,29 @@
 
 All notable changes to this project are documented in this file.
 
+## [4.0.0] - Unreleased
+
+### Added
+
+- Pixel-art rendering for the Blaster, laser shots, enemies, and mushrooms.
+- Direction-aware Centipede and Spider sprites.
+- An illustrated start screen and Silkscreen arcade font across the interface.
+- A deterministic galaxy starfield behind every game state.
+- Persistent top-five high scores with initials entry after a win or loss.
+- Doxygen architecture diagrams for the domain model, laser-hit sequence, and
+  Centipede movement decisions.
+
+### Changed
+
+- Gameplay entity sizes were scaled to improve visibility.
+- The HUD presents score and lives in dedicated panels.
+- Resource loading supports launching the executable from the repository root
+  or the `bin` directory.
+
+### Fixed
+
+- Mushroom layout loading when the game is launched from `bin`.
+
 ## [3.0.0] - 2026-09-24
 
 ### Added
