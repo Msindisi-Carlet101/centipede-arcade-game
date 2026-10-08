@@ -14,6 +14,8 @@
 #include "Scorpion.h"
 #include "DdtBomb.h"
 #include "GameRenderer.h"
+#include <cctype>
+#include "HighScores.h"
 
 using namespace raylib;
 
@@ -26,6 +28,24 @@ enum class GameState
   kWon,         /**< All centipedes have been eliminated. */
   kLost         /**< No lives remain. */
 };
+
+void UpdateInitials(std::string &initials)
+{
+  for (int character = raylib::Keyboard::GetCharPressed(); character > 0;
+       character = raylib::Keyboard::GetCharPressed())
+  {
+    if (std::isalpha(static_cast<unsigned char>(character)) &&
+        initials.size() < 3)
+    {
+      initials += static_cast<char>(std::toupper(character));
+    }
+  }
+
+  if (raylib::Keyboard::IsKeyPressed(KEY_BACKSPACE) && !initials.empty())
+  {
+    initials.pop_back();
+  }
+}
 
 void FireShotIfRequested(std::vector<LaserShot> &shots,
                          const Blaster &blaster)
@@ -462,6 +482,14 @@ int main()
   const int starting_lives = 3;
   Lives lives(starting_lives);
 
+  const std::string high_score_path =
+      std::ifstream("resources/highscores.txt").good()
+          ? "resources/highscores.txt"
+          : "../resources/highscores.txt";
+  HighScores high_scores{high_score_path};
+  bool score_saved = false;
+  std::string initials;
+
   const float spider_size = 30;
   const Bounds spider_area{
       0, screen_height - 220.0f,
@@ -638,21 +666,48 @@ int main()
     case GameState::kLost:
     {
       renderer.DrawWorld(mushrooms, spider, scorpion, ddt_bombs,
-                        centipedes, shots, blaster);
+                         centipedes, shots, blaster);
       renderer.DrawHud(score, lives, screen_width);
 
       Text result_text{
           state == GameState::kWon ? "YOU WIN" : "GAME OVER", 60};
       result_text.Draw(raylib::Vector2{
           static_cast<float>(screen_width / 2 - 180),
-          static_cast<float>(screen_height / 2 - 40)});
+          static_cast<float>(screen_height / 2 - 190)});
 
-      Text restart_text{"Press ENTER to play again", 24};
-      restart_text.Draw(raylib::Vector2{
-          static_cast<float>(screen_width / 2 - 150),
-          static_cast<float>(screen_height / 2 + 30)});
+      const bool awaiting_initials =
+          !score_saved && high_scores.Qualifies(score.GetTotal());
 
-      if (IsKeyPressed(KEY_ENTER))
+      if (awaiting_initials)
+      {
+        UpdateInitials(initials);
+        std::string displayed_initials = initials;
+        displayed_initials.append(3 - displayed_initials.size(), '_');
+
+        Text input_text{"HIGH-SCORE ENTRY: " + displayed_initials +
+                            "  (ENTER TO SAVE)",
+                        24};
+        input_text.Draw(raylib::Vector2{
+            static_cast<float>(screen_width / 2 - 250),
+            static_cast<float>(screen_height / 2 - 100)});
+
+        if (IsKeyPressed(KEY_ENTER))
+        {
+          score_saved = high_scores.Add(initials, score.GetTotal());
+        }
+      }
+      else
+      {
+        Text restart_text{"Press ENTER to play again", 24};
+        restart_text.Draw(raylib::Vector2{
+            static_cast<float>(screen_width / 2 - 150),
+            static_cast<float>(screen_height / 2 - 100)});
+      }
+
+      renderer.DrawHighScores(high_scores, screen_width,
+                              static_cast<float>(screen_height / 2 - 30));
+
+      if (!awaiting_initials && IsKeyPressed(KEY_ENTER))
       {
         blaster.Reset();
         shots.clear();
@@ -670,6 +725,8 @@ int main()
             "resources/mushrooms.txt", segment_size);
         score.Reset();
         lives.Reset(starting_lives);
+        score_saved = false;
+        initials.clear();
         state = GameState::kPlaying;
       }
       break;
