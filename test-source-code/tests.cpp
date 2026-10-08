@@ -9,6 +9,9 @@
 #include "Spider.h"
 #include "Scorpion.h"
 #include "DdtBomb.h"
+#include "HighScores.h"
+
+#include <cstdio>
 
 TEST_CASE("Blaster moves left when given a direction of -1")
 {
@@ -668,4 +671,30 @@ TEST_CASE("A laser hit can deactivate a spider and award points")
     CHECK_FALSE(shot.IsActive());
     CHECK_FALSE(spider.IsActive());
     CHECK(score.GetTotal() == 300);
+}
+
+TEST_CASE("High scores retain the five best saved entries")
+{
+  const char *path = "test-highscores.txt";
+  std::remove(path);
+
+  HighScores high_scores{path};
+  CHECK(high_scores.Add("bob", 200));
+  CHECK(high_scores.Add("sue", 500));
+  CHECK(high_scores.Add("leo", 300));
+  CHECK(high_scores.Add("ana", 400));
+  CHECK(high_scores.Add("max", 100));
+  CHECK_FALSE(high_scores.Add("low", 50));
+
+  const std::vector<HighScoreEntry> &entries = high_scores.GetEntries();
+  REQUIRE(entries.size() == 5);
+  CHECK(entries[0].initials == "SUE");
+  CHECK(entries[0].score == 500);
+  CHECK(entries[4].initials == "MAX");
+
+  HighScores loaded{path};
+  CHECK(loaded.GetEntries().size() == 5);
+  CHECK(loaded.GetEntries().front().score == 500);
+
+  std::remove(path);
 }
